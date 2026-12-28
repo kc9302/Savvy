@@ -2,7 +2,7 @@
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const code = html.split("/* ---------- 기간 ---------- */")[1].split("/* ---------- 기간 끝 ---------- */")[0];
-const { periodOptions, cardYear, yearDiff, suggestIO, ioTitle, typeOf, recentRise, surprises, hoursOf, NOUN, IAM } = new Function(code + ";return {periodOptions,cardYear,yearDiff,suggestIO,ioTitle,typeOf,recentRise,surprises,hoursOf,NOUN,IAM}")();
+const { periodOptions, cardYear, yearDiff, suggestIO, ioTitle, typeOf, recentRise, surprises, hoursOf, NOUN, IAM, EMO } = new Function(code + ";return {periodOptions,cardYear,yearDiff,suggestIO,ioTitle,typeOf,recentRise,surprises,hoursOf,NOUN,IAM,EMO}")();
 const ts = d => Date.parse(d + "T12:00:00") / 1000;
 const mk = (d, cat, n) => Array.from({ length: n }, () => ({ date: d, ts: d ? ts(d) : 0, cat }));
 const all = [...mk("2025-05-01", "요리", 15), ...mk("2025-06-01", "여행", 5), ...mk("2026-12-01", "요리", 5), ...mk("2026-12-02", "수영", 15), ...mk("", "책", 3)];
@@ -37,8 +37,8 @@ assert.strictEqual(recentRise([...at("2026-01-01", 9, "책", 20), ...at("2026-11
 assert.deepStrictEqual(surprises(night).map(x => x[1]), ["밤 11시", "2026년 10월 1일"]);
 const eat = at("2026-10-01", 23, "맛집", 20).map(x => ({ ...x, tags: ["서울"] })), was = [...at("2025-01-01", 9, "책", 19), ...at("2025-01-02", 9, "맛집", 1)];
 const found = typeOf(eat, "", was);
-assert.strictEqual(found.hook, "Apparently, I'm a foodie.");
-for (const c of Object.keys(NOUN)) assert.ok(IAM[c], c); // 새 주제를 넣으면 영어 단어도 정한다
+assert.strictEqual(found.hook, "Apparently, I'm a foodie. 🍜");
+for (const c of Object.keys(NOUN)) assert.ok(IAM[c] && EMO[c], c); // 새 주제를 넣으면 영어 단어와 이모지도 정한다
 assert.deepStrictEqual(found.ev.slice(0, 2), ["그 전엔 저장의 5%, 지금은 100%", "그중에서도 서울에 끌려요 (20개)"]);
 assert.strictEqual(found.grid[3][23], 20); // 2026-10-01은 목요일
 assert.ok(!typeOf(at("2026-10-01", 23, "심리/마음", 20).map(x => ({ ...x, tags: ["자존감·불안"] }))).ev.join().includes("불안")); // 민감할 수 있는 태그는 카드에 쓰지 않는다

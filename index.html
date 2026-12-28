@@ -483,6 +483,7 @@ const NOUN={'사업/마케팅':'사업 구상가','IT/개발':'기술 덕후','�
 const noun=c=>NOUN[c]||c+' 수집가';
 // 카드 제목 "Apparently, I'm a foodie."에 넣는 말. 직접 만든 주제는 into로 받는다
 const IAM={'사업/마케팅':'a business nerd','IT/개발':'a tech geek','커리어/성장':'a go-getter','재테크':'a money nerd','수영':'a water baby','운동':'a fitness buff','스포츠':'a sports fan','음악':'a music lover','요리':'a home chef','맛집':'a foodie','카페':'a café hopper','살림/꿀팁':'a life hacker','여행':'a globetrotter','서울/나들이':'a city explorer','패션':'a style lover','쇼핑/소비':'a trend hunter','뷰티':'a beauty buff','인테리어':'an interior nerd','책':'a bookworm','영감/크리에이터':'an idea collector','영화/드라마':'a movie buff','아트/디자인':'an art lover','사진':'a photo nerd','반려동물':'a pet person','건강/웰빙':'a wellness buff','커플/가족':'a softie','유머/밈':'a meme lord','게임':'a gamer','심리/마음':'a deep thinker','글귀/명언':'a quote collector','연애/관계':'a hopeless romantic'};
+const EMO={'사업/마케팅':'💼','IT/개발':'💻','커리어/성장':'🚀','재테크':'💰','수영':'🏊','운동':'💪','스포츠':'⚽','음악':'🎧','요리':'🍳','맛집':'🍜','카페':'☕','살림/꿀팁':'💡','여행':'🌍','서울/나들이':'🌆','패션':'👗','쇼핑/소비':'🎁','뷰티':'💄','인테리어':'🪴','책':'📚','영감/크리에이터':'✨','영화/드라마':'🎬','아트/디자인':'🎨','사진':'📷','반려동물':'🐾','건강/웰빙':'🌿','커플/가족':'🧸','유머/밈':'🤣','게임':'🎮','심리/마음':'💭','글귀/명언':'📝','연애/관계':'💘'};
 const ASK="Apparently, you're a…?";
 // 유형 색. 어느 색이든 글자는 같은 검정(#15171C)을 쓴다
 const HUES=[['#FF9A3D','맛집,요리,카페'],['#5CC4FF','여행,서울/나들이,사진,수영'],['#B9E34B','운동,스포츠,건강/웰빙'],['#FFD23F','재테크,사업/마케팅,쇼핑/소비,유머/밈'],['#4FD6A5','커리어/성장,책,살림/꿀팁,인테리어,반려동물'],['#B7A2FF','음악,영화/드라마,아트/디자인,영감/크리에이터,게임,IT/개발']];
@@ -522,7 +523,7 @@ function typeOf(list,pick,before=[]){
     else if(weeks>=.5){pre.push('꾸준히 모으는');ev.push(weeks>=.9?'거의 매주 빠짐없이 저장':`10주 중 ${Math.round(weeks*10)}주는 저장`)}
     else pre.push('가끔 꺼내 담는');
   }else if(pre.length)pre.push('담는');
-  return {topic,color:hue(topic),hook:`Apparently, I'm ${IAM[topic]||'into '+topic}.`,grid:rhythm(list),pre:pre.join(' '),noun:noun(topic),name:[...pre,noun(topic)].join(' '),ev:ev.slice(0,3),top:top.slice(0,3).map(([c,n])=>[c,n/total]),choices:top.slice(0,6).map(e=>e[0])};
+  return {topic,color:hue(topic),hook:`Apparently, I'm ${IAM[topic]||'into '+topic}.${EMO[topic]?' '+EMO[topic]:''}`,grid:rhythm(list),pre:pre.join(' '),noun:noun(topic),name:[...pre,noun(topic)].join(' '),ev:ev.slice(0,3),top:top.slice(0,3).map(([c,n])=>[c,n/total]),choices:top.slice(0,6).map(e=>e[0])};
 }
 // 요새 관심사: 마지막 저장부터 거꾸로 90일과 그 전을 비교한다(파일을 받은 지 오래됐어도 결과가 나오게)
 function recentRise(list){
