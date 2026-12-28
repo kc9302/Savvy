@@ -104,6 +104,8 @@ a.go{color:var(--accent);font-weight:500;text-decoration:none;min-height:40px;di
 .tcard .top{display:grid;gap:4px}.tcard .top div{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 .tcard .one{font-size:13px;color:var(--mut)}
 .ycard{aspect-ratio:auto;gap:16px}
+.io{display:grid;gap:8px}.io h3{font:400 24px/1.2 var(--display);margin:0}.io .in{color:var(--accent)}
+.io form{display:flex;gap:6px}.io input{font:inherit;font-size:16px;flex:1;min-width:0;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .ycard .type{font-size:22px;white-space:normal;word-break:keep-all;margin-top:2px}
 .ycard .type.now{color:var(--accent);font-size:28px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -188,6 +190,13 @@ textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,Menlo,Consolas,m
   </section>
 
   <section class="pane" id="paneTaste" role="tabpanel" aria-labelledby="tabTaste" hidden>
+    <section aria-labelledby="ioH">
+      <h2 id="ioH">나의 In &amp; Out</h2>
+      <div class="tcard ycard" id="iocard"></div>
+      <datalist id="ioNames"></datalist>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="saveIO" type="button">카드 이미지로 저장</button><button class="btn" id="copyIO" type="button">문구 복사</button><button class="btn" id="resetIO" type="button">추천으로 되돌리기</button></div>
+      <p class="hint" id="ioHint" style="margin-top:8px"></p>
+    </section>
     <section aria-labelledby="yearH">
       <h2 id="yearH">새해 카드</h2>
       <div class="tcard ycard" id="ycard"></div>
@@ -414,12 +423,21 @@ function compare(a,b){
   const sum=l=>{const cnt={};let n=0;l.forEach(x=>{if(x.cat==='미분류')return;n++;cnt[x.cat]=(cnt[x.cat]||0)+1});
     return {total:l.length,n,cnt,top:Object.entries(cnt).sort((p,q)=>q[1]-p[1]).slice(0,3)}};
   const prev=sum(a),cur=sum(b);
-  if(cur.n<10||prev.n<10)return {cur,prev:null,up:null,down:null};
+  if(cur.n<10||prev.n<10)return {cur,prev:null,up:null,down:null,diff:[]};
   const d=[...new Set([...Object.keys(cur.cnt),...Object.keys(prev.cnt)])].map(c=>{const p=Math.round((prev.cnt[c]||0)/prev.total*100),q=Math.round((cur.cnt[c]||0)/cur.total*100);return {c,a:p,b:q,d:q-p}}).sort((p,q)=>q.d-p.d);
   const lo=d[d.length-1];
-  return {cur,prev,up:d[0].d>=3?d[0]:null,down:lo.d<=-3?lo:null};
+  return {cur,prev,up:d[0].d>=3?d[0]:null,down:lo.d<=-3?lo:null,diff:d};
 }
 const yearDiff=(all,y)=>compare(all.filter(x=>x.date.startsWith(y-1+'-')),all.filter(x=>x.date.startsWith(y+'-')));
+// In & Out 추천: 그 해 상반기와 하반기를 비교해 늘어난 주제는 In, 줄어든 주제는 Out(각 3개까지)
+// 반년 치가 모자라면 전년과 비교하고, 그것도 모자라면 추천하지 않는다(basis='')
+function suggestIO(all,y){
+  const yr=all.filter(x=>x.date.startsWith(y+'-')),h2=x=>+x.date.slice(5,7)>6;
+  let r=compare(yr.filter(x=>!h2(x)),yr.filter(h2)),basis='half';
+  if(!r.prev){r=yearDiff(all,y);basis='year'}
+  if(!r.prev)return {basis:'',in:[],out:[]};
+  return {basis,in:r.diff.filter(e=>e.d>0).slice(0,3).map(e=>e.c),out:r.diff.filter(e=>e.d<0).reverse().slice(0,3).map(e=>e.c)};
+}
 /* ---------- 기간 끝 ---------- */
 const nowTs=()=>Date.now()/1000;
 function renderPeriod(){
@@ -578,7 +596,6 @@ function yearCard(){
   if(up)c.lines.push(`늘었어요: ${up.c} ${up.a}% → ${up.b}%`);
   if(down)c.lines.push(`줄었어요: ${down.c} ${down.a}% → ${down.b}%`);
   if(prev&&!up&&!down)c.lines.push('두 해의 취향이 거의 그대로예요');
-  if(next)c.lines.push(`${y+1}년에도 데려갈 취향: ${cur.top[0][0]}`);
   return c;
 }
 let yearShare='';
@@ -590,6 +607,26 @@ function renderYear(){
   $('#ycard').innerHTML=`<div class="k">${esc(c.k)}</div>`+(c.prev?`<div><div class="k">${c.y-1}년의 나</div><div class="type">${esc(c.prev)}</div></div>`:'')
     +`<div><div class="k">${c.y}년의 나</div><div class="type now">${esc(c.now)}</div></div><div class="top">${c.top.map(([n,s])=>`<div><span>${esc(n)}</span><span>${Math.round(s*100)}%</span></div>`).join('')}</div>`
     +(c.lines.length?`<div>${c.lines.map(l=>`<div class="one">${esc(l)}</div>`).join('')}</div>`:'');
+}
+/* In & Out: 고친 내용은 해마다 따로 이 브라우저에 남는다 */
+const IO_MAX=5;let ioEdit={};try{ioEdit=JSON.parse(localStorage.getItem('io')||'{}')||{}}catch(e){}
+function ioCard(){
+  if(!all.length)return null;
+  const y=cardYear(all,period,nowTs()),s=suggestIO(all,y),e=ioEdit[y];
+  return {y,basis:s.basis,edited:!!e,in:e?e.in:s.in,out:e?e.out:s.out};
+}
+function editIO(fn){const c=ioCard();if(!c)return;const n={in:[...c.in],out:[...c.out]};fn(n);ioEdit[c.y]=n;save('io',ioEdit);renderIO()}
+let ioShare='';
+function renderIO(){
+  const c=ioCard(),b=!c||!(c.in.length+c.out.length);
+  $('#saveIO').disabled=b;$('#copyIO').disabled=b;$('#resetIO').hidden=!c||!c.edited;
+  if(!c){ioShare='';$('#ioHint').textContent='';$('#iocard').innerHTML='<div class="k">저장 목록을 불러오면</div><div class="type">새해에 들일 것과 보낼 것을 골라 드려요</div>';return}
+  ioShare=[`나의 ${c.y+1} In & Out`,'IN: '+c.in.join(', '),'OUT: '+c.out.join(', '),SITE].join('\n');
+  $('#ioNames').innerHTML=RULES.map(r=>`<option value="${esc(r[0])}">`).join('');
+  const side=(k,t)=>`<div class="io"><h3 class="${k}">${t}</h3><div class="tags">${c[k].map((v,i)=>`<button class="tag${k==='in'?' on':''}" type="button" data-k="${k}" data-i="${i}" aria-label="${esc(v)} 빼기">${esc(v)} ✕</button>`).join('')||'<span class="hint">비어 있어요</span>'}</div>`
+    +(c[k].length<IO_MAX?`<form data-k="${k}"><input list="ioNames" maxlength="12" placeholder="주제나 직접 쓰기" aria-label="${t}에 추가할 것"><button class="btn sm" type="submit">추가</button></form>`:'')+'</div>';
+  $('#iocard').innerHTML=`<div class="k">나의 ${c.y+1} In &amp; Out</div>`+side('in','IN')+side('out','OUT');
+  $('#ioHint').textContent=(c.edited?'직접 고친 목록입니다.':c.basis==='half'?`${c.y}년 하반기에 비중이 늘어난 주제를 IN, 줄어든 주제를 OUT으로 추천했어요.`:c.basis==='year'?`${c.y-1}년보다 비중이 늘어난 주제를 IN, 줄어든 주제를 OUT으로 추천했어요.`:'저장이 적어서 추천하지 못했어요. 직접 채워 보세요.')+' 누르면 빠지고, 각각 5개까지 넣을 수 있어요.';
 }
 let cardShare='';
 function renderTaste(){
@@ -628,7 +665,9 @@ function chart(){
   const nd=items.length-src.length;
   $('#chartInfo').textContent='막대를 눌러 보세요.'+(nd?` 날짜를 모르는 ${nd.toLocaleString()}개는 제외했습니다.`:'');
 }
-function render(){parseRules();all.forEach(classify);items=all.filter(x=>inPeriod(x,period,nowTs()));$('#banner').hidden=all.length>0;renderPeriod();renderFind();renderYear();renderTaste();fitType()}
+// 전체 분류는 수천 개면 폰에서 오래 걸리므로 파일을 읽을 때만 하고, 직접 고칠 때는 그 항목만 다시 한다
+function classifyAll(){parseRules();all.forEach(classify)}
+function render(){items=all.filter(x=>inPeriod(x,period,nowTs()));$('#banner').hidden=all.length>0;renderPeriod();renderFind();renderIO();renderYear();renderTaste();fitType()}
 function fitType(){const el=document.querySelector('#tcard .type');if(!el)return;let s=30;el.style.fontSize=s+'px';while(s>15&&el.scrollWidth>el.clientWidth){s--;el.style.fontSize=s+'px'}}
 
 /* ---------- 카드 이미지 ---------- */
@@ -639,10 +678,15 @@ async function saveFile(filename,data,type){
 }
 // 스토리 크기(1080x1920). 인스타 화면 요소에 가리지 않게 위아래 250px쯤은 비운다
 // blocks: [작은 글, 큰 글, 강조 여부] 목록, top: [주제, 비율] 목록, lines: 아래쪽 한 줄 문구
-function storyImage(head,blocks,top,lines){
+function storyCanvas(){
   const cs=getComputedStyle(document.documentElement),c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');
   const col=n=>cs.getPropertyValue(n).trim(),font=n=>g.font=`400 ${n}px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif`;
   g.fillStyle=col('--surface');g.fillRect(0,0,1080,1920);
+  g.fillStyle=col('--mut');font(36);g.fillText('저장됨 취향 지도 · '+SITE,80,1660);
+  return {g,col,font,done:()=>new Promise(r=>c.toBlob(r,'image/png'))};
+}
+function storyImage(head,blocks,top,lines){
+  const {g,col,font,done}=storyCanvas();
   let y=310;g.fillStyle=col('--mut');let hs=46;font(hs);while(hs>28&&g.measureText(head).width>920)font(--hs);g.fillText(head,80,y);y+=120;
   for(const [k,t,hot] of blocks){
     g.fillStyle=col('--mut');font(38);if(k){g.fillText(k,80,y);y+=hot?104:88}
@@ -655,8 +699,19 @@ function storyImage(head,blocks,top,lines){
     g.fillStyle=col('--track');g.fillRect(80,y+20,920,14);g.fillStyle=col('--accent');g.fillRect(80,y+20,920*s,14);y+=112}
   g.fillStyle=col('--ink');y+=10;
   for(const l of lines.filter(Boolean)){let n=38;font(n);while(n>24&&g.measureText(l).width>920)font(--n);g.fillText(l,80,y);y+=58}
-  g.fillStyle=col('--mut');font(36);g.fillText('저장됨 취향 지도 · '+SITE,80,1660);
-  return new Promise(r=>c.toBlob(r,'image/png'));
+  return done();
+}
+function ioImage(){
+  const c=ioCard(),{g,col,font,done}=storyCanvas();let y=330;const step=Math.min(116,700/(c.in.length+c.out.length));
+  g.fillStyle=col('--ink');font(64);g.fillText(`나의 ${c.y+1} In & Out`,80,y);y+=150;
+  for(const [t,l,hot] of [['IN',c.in,true],['OUT',c.out,false]]){
+    if(!l.length)continue;
+    g.fillStyle=col(hot?'--accent':'--mut');font(84);g.fillText(t,80,y);y+=130;
+    g.fillStyle=col(hot?'--ink':'--mut');
+    for(const v of l){font(Math.round(step*.62));g.fillText(v,80,y);if(!hot)g.fillRect(80,y-step*.22,g.measureText(v).width,4);y+=step}
+    y+=70;
+  }
+  return done();
 }
 function yearImage(){const c=yearCard();return storyImage(c.k,[...(c.prev?[[c.y-1+'년의 나',c.prev,false]]:[]),[c.y+'년의 나',c.now,true]],c.top,c.lines)}
 function cardImage(){
@@ -681,8 +736,8 @@ async function load(files){
   try{
     const prev=new Map(store);store.clear();let got=0;const notes=[],read=[];
     for(const f of files){const r=await readFile(f);got+=r.list.length;notes.push(...r.notes);read.push(...(r.read||[f.name]));add(r.list)}
-    if(!got){store.clear();for(const [k,v] of prev)store.set(k,v);render();msg.textContent=(notes.join(' ')||'저장된 게시물을 찾지 못했습니다.');return}
-    isSample=false;filter=null;sub=null;shown=60;rebuild();render();
+    if(!got){store.clear();for(const [k,v] of prev)store.set(k,v);classifyAll();render();msg.textContent=(notes.join(' ')||'저장된 게시물을 찾지 못했습니다.');return}
+    isSample=false;filter=null;sub=null;shown=60;rebuild();classifyAll();render();
     msg.textContent=`${store.size.toLocaleString()}개를 불러왔습니다. 읽은 파일: ${read.slice(0,5).join(', ')}${read.length>5?' 외 '+(read.length-5)+'개':''}. ${notes.join(' ')}`;
   }catch(e){msg.textContent='읽지 못했습니다. '+(e&&e.message||e)}
 }
@@ -714,12 +769,21 @@ $('#list').onclick=e=>{
   const tg=e.target.closest('.tag[data-t]');if(!tg)return;
   const x=store.get(h.replace(/\/$/,''));if(!x)return;
   const t=tg.dataset.t,cur=new Set(x.tags);cur.has(t)?cur.delete(t):cur.add(t);
-  ovt[h]=[...cur];save('ovt',ovt);render();
+  ovt[h]=[...cur];save('ovt',ovt);classify(x);render();
 };
-$('#list').onchange=e=>{if(e.target.tagName!=='SELECT')return;ov[e.target.dataset.h]=e.target.value;delete ovt[e.target.dataset.h];save('ov',ov);save('ovt',ovt);render()};
+$('#list').onchange=e=>{if(e.target.tagName!=='SELECT')return;ov[e.target.dataset.h]=e.target.value;delete ovt[e.target.dataset.h];save('ov',ov);save('ovt',ovt);const x=store.get(e.target.dataset.h.replace(/\/$/,''));if(x)classify(x);render()};
 $('#csv').onclick=exportCSV;
 $('#saveCard').onclick=async()=>{if(items.length)shareImage('my-taste-card.png',await cardImage())};
 $('#saveYear').onclick=async()=>{if(yearCard())shareImage('my-new-year-card.png',await yearImage())};
+$('#saveIO').onclick=async()=>shareImage('my-in-and-out.png',await ioImage());
+$('#copyIO').onclick=()=>doCopy(ioShare,$('#copyIO'));
+$('#resetIO').onclick=()=>{const c=ioCard();if(!c)return;delete ioEdit[c.y];save('io',ioEdit);renderIO()};
+$('#iocard').onclick=e=>{const b=e.target.closest('.tag');if(b)editIO(n=>n[b.dataset.k].splice(+b.dataset.i,1))};
+$('#iocard').onsubmit=e=>{
+  e.preventDefault();const k=e.target.dataset.k,v=e.target.querySelector('input').value.trim();if(!v)return;
+  editIO(n=>{for(const s of ['in','out'])n[s]=n[s].filter(t=>t!==v);if(n[k].length<IO_MAX)n[k].push(v)}); // 한쪽에만 있게 한다
+  $(`#iocard form[data-k="${k}"] input`)?.focus();
+};
 $('#copyYear').onclick=()=>doCopy(yearShare,$('#copyYear'));
 $('#perChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;period=b.dataset.p;filter=null;sub=null;shown=60;render()};
 function buildAIBrief(){
@@ -754,7 +818,7 @@ const pre=document.getElementById('preload');
 if(pre){try{add(parseJSON(pre.textContent));isSample=false;rebuild();$('#msg').textContent=store.size.toLocaleString()+'개가 미리 담겨 있습니다. 다른 파일을 고르면 그 파일로 바뀝니다.'}catch(e){loadEmpty()}}
 else loadEmpty();
 if(/Instagram|FBAN|FBAV/.test(navigator.userAgent))$('#inapp').hidden=false;
-render();
+classifyAll();render();
 let tab='find';try{tab=localStorage.getItem('tab')||'find'}catch(e){}showTab(tab);
 })();
 </script>
