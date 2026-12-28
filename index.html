@@ -2,6 +2,15 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>저장됨 취향 지도</title>
+<meta name="description" content="인스타그램에 저장해 둔 게시물로 2025년의 나와 2026년의 나를 비교해 보세요. 파일은 폰 밖으로 나가지 않아요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="2027년이 아직 낯선 나에게 - 저장됨 취향 지도">
+<meta property="og:description" content="인스타그램에 저장해 둔 게시물로 2025년의 나와 2026년의 나를 비교해 보세요. 파일은 폰 밖으로 나가지 않아요.">
+<meta property="og:url" content="https://kc9302.github.io/Savvy/">
+<meta property="og:image" content="https://kc9302.github.io/Savvy/docs/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 /* 레이아웃: 찾기 탭(검색 → 주제 칩 → 세부 칩 → 카드)과 취향 탭(요약 → 순위 → 빈도 → 카드 → 내보내기). 포인트는 로즈 한 색. */
 :root{
@@ -94,6 +103,9 @@ a.go{color:var(--accent);font-weight:500;text-decoration:none;min-height:40px;di
 .tcard .type{font:400 30px/1.15 var(--display);white-space:nowrap}
 .tcard .top{display:grid;gap:4px}.tcard .top div{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 .tcard .one{font-size:13px;color:var(--mut)}
+.ycard{aspect-ratio:auto;gap:16px}
+.ycard .type{font-size:22px;white-space:normal;word-break:keep-all;margin-top:2px}
+.ycard .type.now{color:var(--accent);font-size:28px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.cat .b i{transition:width .3s}}
@@ -156,6 +168,11 @@ textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,Menlo,Consolas,m
   <div id="msg" role="status" aria-live="polite"></div>
   <div id="banner" hidden>내 파일을 고르면 내 저장 목록으로 바뀝니다.</div>
 
+  <section id="period" aria-labelledby="perH" hidden>
+    <h2 id="perH">기간</h2>
+    <div class="chips" id="perChips"></div>
+  </section>
+
   <div class="tabs" role="tablist">
     <button class="tab" id="tabFind" role="tab" aria-selected="true" aria-controls="paneFind" type="button">찾기</button>
     <button class="tab" id="tabTaste" role="tab" aria-selected="false" aria-controls="paneTaste" type="button">내 취향 보기</button>
@@ -171,6 +188,12 @@ textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,Menlo,Consolas,m
   </section>
 
   <section class="pane" id="paneTaste" role="tabpanel" aria-labelledby="tabTaste" hidden>
+    <section aria-labelledby="yearH">
+      <h2 id="yearH">새해 카드</h2>
+      <div class="tcard ycard" id="ycard"></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="saveYear" type="button">카드 이미지로 저장</button><button class="btn" id="copyYear" type="button">문구 복사</button></div>
+      <p class="hint" style="margin-top:8px">스토리 크기(세로) 이미지입니다. 주제 이름과 비율만 들어가고, 타인의 계정명과 캡션은 들어가지 않습니다.</p>
+    </section>
     <section aria-labelledby="sumH"><h2 id="sumH">한눈에</h2><div class="sum" id="sum"></div></section>
     <section aria-labelledby="catH"><h2 id="catH">주제별</h2><div class="cats" id="cats"></div><p class="hint" style="margin-top:6px">주제를 누르면 찾기 탭에서 그 주제만 보여줍니다.</p></section>
     <section aria-labelledby="chH">
@@ -197,7 +220,7 @@ textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,Menlo,Consolas,m
     <section aria-labelledby="exH">
       <h2 id="exH">노션으로 옮기기</h2>
       <div class="row"><button class="btn" id="csv" type="button">CSV 내보내기</button></div>
-      <p class="hint" style="margin-top:8px">노션에서 새 페이지 → 가져오기 → CSV로 데이터베이스가 만들어집니다. 폰 앱에서는 CSV 가져오기가 안 될 수 있어서 PC 웹에서 하는 편이 안전합니다. CSV에는 타인이 쓴 캡션과 계정명이 들어 있으니 남에게 보내지 마세요.</p>
+      <p class="hint" style="margin-top:8px">위에서 고른 기간의 항목만 내보냅니다. 노션에서 새 페이지 → 가져오기 → CSV로 데이터베이스가 만들어집니다. 폰 앱에서는 CSV 가져오기가 안 될 수 있어서 PC 웹에서 하는 편이 안전합니다. CSV에는 타인이 쓴 캡션과 계정명이 들어 있으니 남에게 보내지 마세요.</p>
     </section>
   </section>
 </main>
@@ -289,9 +312,10 @@ IT/개발: 코딩,개발자,개발,배포,웹사이트,프로그래밍,~알고�
 여행 > 해외: 일본,오사카,도쿄,유럽,발리,방콕,대만,파리,italy,europe,japan
 심리/마음 > 위로·번아웃: 위로,지쳐,번아웃,힘들,쉬어
 심리/마음 > 자존감·불안: 자존감,자신감,불안,예민,멘탈`;
-const store=new Map();let items=[],filter=null,sub=null,q='',shown=60,mode='m',isSample=false,RULES=[],SUBS={},NONE='태그 없음';
+const store=new Map();let all=[],period='',items=[],filter=null,sub=null,q='',shown=60,mode='m',isSample=false,RULES=[],SUBS={},NONE='태그 없음';
 let ov={},ovt={};try{ov=JSON.parse(localStorage.getItem('ov')||'{}');ovt=JSON.parse(localStorage.getItem('ovt')||'{}')}catch(e){}
 let rulesText=DEFAULT_RULES;try{rulesText=localStorage.getItem('rules_v2')||DEFAULT_RULES}catch(e){}
+const SITE='kc9302.github.io/Savvy';
 const pad=n=>String(n).padStart(2,'0');
 const dstr=ts=>{const d=new Date(ts*1000);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -302,7 +326,10 @@ function walk(o,title,out){
   if(!o||typeof o!=='object')return;
   if(Array.isArray(o.label_values)&&o.timestamp!=null){
     const lv={};o.label_values.forEach(l=>{if(l.href)lv.href=l.href;lv[fixEnc(l.label||'')]=fixEnc(l.value||'')});
-    if(lv.href)out.push({href:lv.href,ts:o.timestamp,title:lv['제목']||lv['Title']||'',text:lv['캡션']||lv['Caption']||'',hintTopic:lv['추천주제']||'',hintTags:(lv['추천태그']||'').split('|').filter(Boolean)});
+    // 계정명은 '제목'이 아니라 '소유자' 묶음 안의 '사용자 이름'에 들어 있다
+    const own=o.label_values.find(l=>['소유자','Owner'].includes(fixEnc(l.title||l.label||'')));
+    const user=own?(function f(a){for(const v of a||[]){if(['사용자 이름','Username'].includes(fixEnc(v.label||''))&&v.value)return fixEnc(v.value);const r=f(v.dict);if(r)return r}return ''})(own.dict):'';
+    if(lv.href)out.push({href:lv.href,ts:o.timestamp,title:lv['제목']||lv['Title']||user,text:lv['캡션']||lv['Caption']||'',hintTopic:lv['추천주제']||'',hintTags:(lv['추천태그']||'').split('|').filter(Boolean)});
     return}
   if(o.href&&o.timestamp!=null){out.push({href:o.href,ts:o.timestamp,title:fixEnc(title||''),text:''});return}
   const t=o.title||o.value||title;
@@ -366,7 +393,39 @@ function add(list){
     if(!weak(x.text)&&x.text.length>o.text.length)o.text=x.text;
   }
 }
-function rebuild(){items=[...store.values()];if(items.length&&items.every(x=>x.ts))items.sort((a,b)=>b.ts-a.ts);items.forEach(x=>{x.date=x.ts?dstr(x.ts):''})}
+function rebuild(){all=[...store.values()];if(all.length&&all.every(x=>x.ts))all.sort((a,b)=>b.ts-a.ts);all.forEach(x=>{x.date=x.ts?dstr(x.ts):''});period='';items=all}
+
+/* ---------- 기간 ---------- */
+// period: '' 전체, '3m' 최근 3개월, '2026' 처럼 연도. 날짜를 모르는 항목은 전체에서만 센다
+function inPeriod(x,p,now){return !p||(p==='3m'?x.ts>=now-90*86400&&x.ts<=now+86400:x.date.slice(0,4)===p)}
+function periodOptions(all,now){
+  const by={};let rec=0;all.forEach(x=>{if(!x.date)return;const y=x.date.slice(0,4);by[y]=(by[y]||0)+1;if(inPeriod(x,'3m',now))rec++});
+  return [['','전체',all.length],...(rec?[['3m','최근 3개월',rec]]:[]),...Object.keys(by).sort().reverse().map(y=>[y,y+'년',by[y]])];
+}
+// 새해 카드의 기준 연도: 연도를 골랐으면 그 해, 아니면 두 달 전이 속한 해(1~2월에는 지난해를 돌아본다). 그 해에 저장이 없으면 가장 최근 해
+function cardYear(all,p,now){
+  if(/^\d{4}$/.test(p))return +p;
+  const y=new Date((now-60*86400)*1000).getFullYear(),ys=all.filter(x=>x.date).map(x=>+x.date.slice(0,4));
+  return !ys.length||ys.includes(y)?y:ys.reduce((a,b)=>Math.max(a,b));
+}
+// 두 묶음(a 이전, b 이후)의 주제 비율 차이. 두 해, 상반기와 하반기처럼 어떤 기간끼리도 쓸 수 있다
+// 한쪽이라도 분류된 저장이 10개 미만이면 비율이 크게 흔들리므로 비교하지 않는다(prev=null)
+function compare(a,b){
+  const sum=l=>{const cnt={};let n=0;l.forEach(x=>{if(x.cat==='미분류')return;n++;cnt[x.cat]=(cnt[x.cat]||0)+1});
+    return {total:l.length,n,cnt,top:Object.entries(cnt).sort((p,q)=>q[1]-p[1]).slice(0,3)}};
+  const prev=sum(a),cur=sum(b);
+  if(cur.n<10||prev.n<10)return {cur,prev:null,up:null,down:null};
+  const d=[...new Set([...Object.keys(cur.cnt),...Object.keys(prev.cnt)])].map(c=>{const p=Math.round((prev.cnt[c]||0)/prev.total*100),q=Math.round((cur.cnt[c]||0)/cur.total*100);return {c,a:p,b:q,d:q-p}}).sort((p,q)=>q.d-p.d);
+  const lo=d[d.length-1];
+  return {cur,prev,up:d[0].d>=3?d[0]:null,down:lo.d<=-3?lo:null};
+}
+const yearDiff=(all,y)=>compare(all.filter(x=>x.date.startsWith(y-1+'-')),all.filter(x=>x.date.startsWith(y+'-')));
+/* ---------- 기간 끝 ---------- */
+const nowTs=()=>Date.now()/1000;
+function renderPeriod(){
+  $('#period').hidden=!all.length;if(!all.length)return;
+  $('#perChips').innerHTML=periodOptions(all,nowTs()).map(([v,l,n])=>`<button class="chip" type="button" data-p="${v}" aria-pressed="${period===v}">${l} <b>${n.toLocaleString()}</b></button>`).join('');
+}
 
 /* ---------- 분류 ---------- */
 function parseRules(){
@@ -467,6 +526,7 @@ function typeName(top,total){
 }
 function periodLabel(dated){
   if(!dated.length)return null;
+  if(period)return {short:period==='3m'?'최근 3개월':period+'년',range:period==='3m'?'최근 3개월':period+'년'};
   const a=new Date(dated[0]+'T00:00:00'),b=new Date(dated.at(-1)+'T00:00:00');
   const days=Math.max(1,Math.round((b-a)/86400000)+1);
   const months=(b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth())+1;
@@ -508,6 +568,29 @@ function cardFacts(top,total,cnt){
   }
   return {ev,sp};
 }
+// 새해 카드 내용. 화면, 이미지, 복사 문구가 모두 이것을 쓴다
+function yearCard(){
+  const y=cardYear(all,period,nowTs()),{cur,prev,up,down}=yearDiff(all,y);
+  if(!cur.top.length)return null;
+  const next=y+1===new Date((nowTs()+31*86400)*1000).getFullYear();
+  const c={y,k:next?`${y+1}년이 아직 낯선 나에게`:`${y}년 저장 ${cur.total.toLocaleString()}개로 본 나`,now:typeName(cur.top,cur.total),prev:prev?typeName(prev.top,prev.total):'',
+    top:cur.top.map(([n,v])=>[n,v/cur.total]),lines:[]};
+  if(up)c.lines.push(`늘었어요: ${up.c} ${up.a}% → ${up.b}%`);
+  if(down)c.lines.push(`줄었어요: ${down.c} ${down.a}% → ${down.b}%`);
+  if(prev&&!up&&!down)c.lines.push('두 해의 취향이 거의 그대로예요');
+  if(next)c.lines.push(`${y+1}년에도 데려갈 취향: ${cur.top[0][0]}`);
+  return c;
+}
+let yearShare='';
+function renderYear(){
+  const c=yearCard(),b=!c;$('#saveYear').disabled=b;$('#copyYear').disabled=b;
+  if(b){yearShare='';$('#ycard').innerHTML=`<div class="k">${all.length?'날짜와 주제를 아는 저장이 없어서 만들 수 없어요':'저장 목록을 불러오면'}</div><div class="type">작년의 나와 올해의 나를 비교해요</div>`;return}
+  const who=c.prev?`${c.y-1}년의 나는 "${c.prev}", ${c.y}년의 나는 "${c.now}"`:`${c.y}년의 나는 "${c.now}"`;
+  yearShare=[c.k,who,...c.lines,SITE].join('\n');
+  $('#ycard').innerHTML=`<div class="k">${esc(c.k)}</div>`+(c.prev?`<div><div class="k">${c.y-1}년의 나</div><div class="type">${esc(c.prev)}</div></div>`:'')
+    +`<div><div class="k">${c.y}년의 나</div><div class="type now">${esc(c.now)}</div></div><div class="top">${c.top.map(([n,s])=>`<div><span>${esc(n)}</span><span>${Math.round(s*100)}%</span></div>`).join('')}</div>`
+    +(c.lines.length?`<div>${c.lines.map(l=>`<div class="one">${esc(l)}</div>`).join('')}</div>`:'');
+}
 let cardShare='';
 function renderTaste(){
   if(!items.length){
@@ -545,7 +628,7 @@ function chart(){
   const nd=items.length-src.length;
   $('#chartInfo').textContent='막대를 눌러 보세요.'+(nd?` 날짜를 모르는 ${nd.toLocaleString()}개는 제외했습니다.`:'');
 }
-function render(){parseRules();items.forEach(classify);$('#banner').hidden=items.length>0;renderFind();renderTaste();fitType()}
+function render(){parseRules();all.forEach(classify);items=all.filter(x=>inPeriod(x,period,nowTs()));$('#banner').hidden=all.length>0;renderPeriod();renderFind();renderYear();renderTaste();fitType()}
 function fitType(){const el=document.querySelector('#tcard .type');if(!el)return;let s=30;el.style.fontSize=s+'px';while(s>15&&el.scrollWidth>el.clientWidth){s--;el.style.fontSize=s+'px'}}
 
 /* ---------- 카드 이미지 ---------- */
@@ -554,26 +637,41 @@ async function saveFile(filename,data,type){
   catch(e){if(e&&e.code==='declined')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=filename;a.click();
 }
+// 스토리 크기(1080x1920). 인스타 화면 요소에 가리지 않게 위아래 250px쯤은 비운다
+// blocks: [작은 글, 큰 글, 강조 여부] 목록, top: [주제, 비율] 목록, lines: 아래쪽 한 줄 문구
+function storyImage(head,blocks,top,lines){
+  const cs=getComputedStyle(document.documentElement),c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');
+  const col=n=>cs.getPropertyValue(n).trim(),font=n=>g.font=`400 ${n}px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif`;
+  g.fillStyle=col('--surface');g.fillRect(0,0,1080,1920);
+  let y=310;g.fillStyle=col('--mut');let hs=46;font(hs);while(hs>28&&g.measureText(head).width>920)font(--hs);g.fillText(head,80,y);y+=120;
+  for(const [k,t,hot] of blocks){
+    g.fillStyle=col('--mut');font(38);if(k){g.fillText(k,80,y);y+=hot?104:88}
+    g.fillStyle=col(hot?'--accent':'--ink');const size=hot?92:72;font(size);let line='';
+    for(const w of t.split(' ')){const n=line?line+' '+w:w;if(line&&g.measureText(n).width>920){g.fillText(line,80,y);y+=size*1.2;line=w}else line=n}
+    g.fillText(line,80,y);y+=110;
+  }
+  y=Math.max(y+10,1040);
+  for(const [n,s] of top){font(44);g.fillStyle=col('--ink');g.fillText(n,80,y);g.textAlign='right';g.fillText(Math.round(s*100)+'%',1000,y);g.textAlign='left';
+    g.fillStyle=col('--track');g.fillRect(80,y+20,920,14);g.fillStyle=col('--accent');g.fillRect(80,y+20,920*s,14);y+=112}
+  g.fillStyle=col('--ink');y+=10;
+  for(const l of lines.filter(Boolean)){let n=38;font(n);while(n>24&&g.measureText(l).width>920)font(--n);g.fillText(l,80,y);y+=58}
+  g.fillStyle=col('--mut');font(36);g.fillText('저장됨 취향 지도 · '+SITE,80,1660);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
+function yearImage(){const c=yearCard();return storyImage(c.k,[...(c.prev?[[c.y-1+'년의 나',c.prev,false]]:[]),[c.y+'년의 나',c.now,true]],c.top,c.lines)}
 function cardImage(){
-  const cs=getComputedStyle(document.documentElement),c=document.createElement('canvas');c.width=1080;c.height=1080;const g=c.getContext('2d');
-  const col=n=>cs.getPropertyValue(n).trim();
-  g.fillStyle=col('--surface');g.fillRect(0,0,1080,1080);
   const cnt={};items.forEach(x=>cnt[x.cat]=(cnt[x.cat]||0)+1);
-  const top=Object.entries(cnt).filter(e=>e[0]!=='미분류').sort((a,b)=>b[1]-a[1]).slice(0,3),total=items.length;
-  const fc=cardFacts(top,total,cnt);
-  g.fillStyle=col('--mut');g.font='400 36px sans-serif';g.fillText(`저장 ${total.toLocaleString()}개로 본 나는`,80,150);
-  g.fillStyle=col('--ink');g.font='400 96px sans-serif';
-  const words=typeName(top,total).split(' ');let line='',y=300;
-  for(const w of words){const t=line?line+' '+w:w;if(g.measureText(t).width>920&&line){g.fillText(line,80,y);y+=110;line=w}else line=t}
-  g.fillText(line,80,y);
-  g.font='400 44px sans-serif';let yy=660;
-  for(const [n,v] of top){g.fillStyle=col('--ink');g.fillText(n,80,yy);g.textAlign='right';g.fillText(Math.round(v/total*100)+'%',1000,yy);g.textAlign='left';
-    g.fillStyle=col('--track');g.fillRect(80,yy+18,920,14);g.fillStyle=col('--accent');g.fillRect(80,yy+18,920*v/total,14);yy+=100}
-  g.fillStyle=col('--mut');g.font='400 32px sans-serif';
-  if(fc.ev)g.fillText(fc.ev.slice(0,40),80,930);
-  if(fc.sp)g.fillText(fc.sp.slice(0,40),80,968);
-  g.font='400 30px sans-serif';g.fillText('저장됨 취향 지도',80,1010);
-  return new Promise(r=>c.toBlob(b=>r(b),'image/png'));
+  const top=Object.entries(cnt).filter(e=>e[0]!=='미분류').sort((a,b)=>b[1]-a[1]).slice(0,3),total=items.length,fc=cardFacts(top,total,cnt);
+  const per=periodLabel(items.filter(x=>x.date).map(x=>x.date).sort());
+  return storyImage(`${per?per.short+' ':''}저장 ${total.toLocaleString()}개로 본 나는`,[['',typeName(top,total),true]],top.map(([n,v])=>[n,v/total]),[fc.ev,fc.sp]);
+}
+// 폰에서는 공유 창을 열어 스토리나 사진첩으로 바로 보내고, 안 되면 파일로 저장한다
+async function shareImage(name,b){
+  const f=new File([b],name,{type:'image/png'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}
+  }
+  saveFile(name,b,'image/png');
 }
 
 /* ---------- 불러오기 ---------- */
@@ -620,7 +718,10 @@ $('#list').onclick=e=>{
 };
 $('#list').onchange=e=>{if(e.target.tagName!=='SELECT')return;ov[e.target.dataset.h]=e.target.value;delete ovt[e.target.dataset.h];save('ov',ov);save('ovt',ovt);render()};
 $('#csv').onclick=exportCSV;
-$('#saveCard').onclick=async()=>{const b=await cardImage();saveFile('my-taste-card.png',b,'image/png')};
+$('#saveCard').onclick=async()=>{if(items.length)shareImage('my-taste-card.png',await cardImage())};
+$('#saveYear').onclick=async()=>{if(yearCard())shareImage('my-new-year-card.png',await yearImage())};
+$('#copyYear').onclick=()=>doCopy(yearShare,$('#copyYear'));
+$('#perChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;period=b.dataset.p;filter=null;sub=null;shown=60;render()};
 function buildAIBrief(){
   if(!items.length)return '저장 목록이 비어 있습니다. - 저장됨 취향 지도';
   const cnt={};items.forEach(x=>cnt[x.cat]=(cnt[x.cat]||0)+1);
