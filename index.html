@@ -481,8 +481,9 @@ function ioTitle(p,now){
 const TIMES=[['한밤에','밤 10시~새벽 2시',[22,23,0,1]],['새벽에','새벽 2시~6시',[2,3,4,5]],['아침에','오전 6시~11시',[6,7,8,9,10]],['한낮에','오전 11시~오후 5시',[11,12,13,14,15,16]],['저녁에','오후 5시~10시',[17,18,19,20,21]]];
 const NOUN={'사업/마케팅':'사업 구상가','IT/개발':'기술 덕후','커리어/성장':'성장 설계자','재테크':'재테크 연구가','수영':'물속 산책자','운동':'운동 계획가','스포츠':'경기 관전러','음악':'플레이리스트 장인','요리':'집밥 연구가','맛집':'맛집 탐험가','카페':'카페 순례자','살림/꿀팁':'살림 고수','여행':'여행 계획가','서울/나들이':'동네 산책자','패션':'옷장 편집자','쇼핑/소비':'위시리스트 부자','뷰티':'뷰티 실험가','인테리어':'방 꾸미기 장인','책':'책장 수집가','영감/크리에이터':'영감 채집가','영화/드라마':'장면 수집가','아트/디자인':'감각 수집가','사진':'프레임 사냥꾼','반려동물':'랜선 집사','건강/웰빙':'건강 관리자','커플/가족':'추억 기록가','유머/밈':'웃음 저장소','게임':'게임 공략가','심리/마음':'마음 탐구자','글귀/명언':'문장 수집가','연애/관계':'관계 연구가'};
 const noun=c=>NOUN[c]||c+' 수집가';
-// "어? 나 ○○ 좋아하네?"에 넣는 말. 없으면 주제 이름을 그대로 쓴다
-const LIKE={'사업/마케팅':'사업 이야기','IT/개발':'IT','커리어/성장':'성장 이야기','재테크':'돈 공부','스포츠':'스포츠 보는 거','살림/꿀팁':'살림 꿀팁','서울/나들이':'나들이','쇼핑/소비':'쇼핑','인테리어':'방 꾸미기','영감/크리에이터':'영감 주는 거','영화/드라마':'영화랑 드라마','아트/디자인':'디자인','건강/웰빙':'건강 챙기기','커플/가족':'함께하는 이야기','유머/밈':'웃긴 거','심리/마음':'마음 이야기','글귀/명언':'좋은 글','연애/관계':'연애 이야기'};
+// 카드 제목 "Apparently, I'm a foodie."에 넣는 말. 직접 만든 주제는 into로 받는다
+const IAM={'사업/마케팅':'a business nerd','IT/개발':'a tech geek','커리어/성장':'a go-getter','재테크':'a money nerd','수영':'a water baby','운동':'a fitness buff','스포츠':'a sports fan','음악':'a music lover','요리':'a home chef','맛집':'a foodie','카페':'a café hopper','살림/꿀팁':'a life hacker','여행':'a globetrotter','서울/나들이':'a city explorer','패션':'a style lover','쇼핑/소비':'a trend hunter','뷰티':'a beauty buff','인테리어':'an interior nerd','책':'a bookworm','영감/크리에이터':'an idea collector','영화/드라마':'a movie buff','아트/디자인':'an art lover','사진':'a photo nerd','반려동물':'a pet person','건강/웰빙':'a wellness buff','커플/가족':'a softie','유머/밈':'a meme lord','게임':'a gamer','심리/마음':'a deep thinker','글귀/명언':'a quote collector','연애/관계':'a hopeless romantic'};
+const ASK="Apparently, you're a…?";
 // 유형 색. 어느 색이든 글자는 같은 검정(#15171C)을 쓴다
 const HUES=[['#FF9A3D','맛집,요리,카페'],['#5CC4FF','여행,서울/나들이,사진,수영'],['#B9E34B','운동,스포츠,건강/웰빙'],['#FFD23F','재테크,사업/마케팅,쇼핑/소비,유머/밈'],['#4FD6A5','커리어/성장,책,살림/꿀팁,인테리어,반려동물'],['#B7A2FF','음악,영화/드라마,아트/디자인,영감/크리에이터,게임,IT/개발']];
 const hue=c=>(HUES.find(([,l])=>l.split(',').includes(c))||['#FF6B93'])[0];
@@ -521,7 +522,7 @@ function typeOf(list,pick,before=[]){
     else if(weeks>=.5){pre.push('꾸준히 모으는');ev.push(weeks>=.9?'거의 매주 빠짐없이 저장':`10주 중 ${Math.round(weeks*10)}주는 저장`)}
     else pre.push('가끔 꺼내 담는');
   }else if(pre.length)pre.push('담는');
-  return {topic,color:hue(topic),hook:`어? 나 ${LIKE[topic]||topic} 좋아하네?`,grid:rhythm(list),pre:pre.join(' '),noun:noun(topic),name:[...pre,noun(topic)].join(' '),ev:ev.slice(0,3),top:top.slice(0,3).map(([c,n])=>[c,n/total]),choices:top.slice(0,6).map(e=>e[0])};
+  return {topic,color:hue(topic),hook:`Apparently, I'm ${IAM[topic]||'into '+topic}.`,grid:rhythm(list),pre:pre.join(' '),noun:noun(topic),name:[...pre,noun(topic)].join(' '),ev:ev.slice(0,3),top:top.slice(0,3).map(([c,n])=>[c,n/total]),choices:top.slice(0,6).map(e=>e[0])};
 }
 // 요새 관심사: 마지막 저장부터 거꾸로 90일과 그 전을 비교한다(파일을 받은 지 오래됐어도 결과가 나오게)
 function recentRise(list){
@@ -710,9 +711,9 @@ function gridSVG(g){
 const typePicker=t=>`<label class="pickType">내 얘기가 아니라면 <select data-pick aria-label="유형 주제 바꾸기">${t.choices.map(c=>`<option value="${esc(c)}"${c===t.topic?' selected':''}>${esc(noun(c))}</option>`).join('')}</select></label>`;
 function renderType(){
   const t=myType();for(const b of ['#saveCard','#copyCard','#openStory'])$(b).disabled=!t;
-  cardShare=t?`${t.hook}\n${t.when} "${t.name}"\n${t.ev.join('\n')}\n너는 뭐 좋아해? ${SITE}`:'';
+  cardShare=t?`${t.hook}\n${t.when} "${t.name}"\n${t.ev.join('\n')}\n${ASK} ${SITE}`:'';
   $('#tcard').style.background=t?t.color:'';$('#tcard').classList.toggle('hot',!!t);
-  $('#tcard').innerHTML=t?`<div class="type">${esc(t.hook)}</div><div><div class="k">${esc(t.when)}</div><div class="nm">${esc(t.name)}</div></div><div>${t.ev.map(e=>`<div class="one">${esc(e)}</div>`).join('')}</div>${gridSVG(t.grid)}${typePicker(t)}`
+  $('#tcard').innerHTML=t?`<div class="type" lang="en">${esc(t.hook)}</div><div><div class="k">${esc(t.when)}</div><div class="nm">${esc(t.name)}</div></div><div>${t.ev.map(e=>`<div class="one">${esc(e)}</div>`).join('')}</div>${gridSVG(t.grid)}${typePicker(t)}`
     :`<div class="k">${items.length?'저장이 적어서 유형을 정하지 못했어요':'저장 목록을 불러오면'}</div><div class="type">나는 어떤 사람일까요?</div>`;
 }
 function renderTaste(){
@@ -794,16 +795,16 @@ function ioImage(){
 function yearImage(){const c=yearCard();return storyImage(c.k,[...(c.prev?[[c.y-1+'년의 나',c.prev,false]]:[]),[c.y+'년의 나',c.now,true]],c.top,c.lines)}
 function cardImage(){
   const t=myType(),{g,font,foot,done}=storyCanvas(),ink='#15171C';
-  g.fillStyle=t.color;g.fillRect(0,0,1080,1920);g.fillStyle=ink;let y=390;
+  g.fillStyle=t.color;g.fillRect(0,0,1080,1920);g.fillStyle=ink;let y=350;
   const wrap=(s,size,w)=>{font(size,w);let line='';for(const k of s.split(' ')){const n=line?line+' '+k:k;if(line&&g.measureText(n).width>920){g.fillText(line,80,y);y+=size*1.2;line=k}else line=n}if(line){g.fillText(line,80,y);y+=size*1.2}};
-  wrap(t.hook,138,700);y+=10;font(42);g.fillText(t.when,80,y);y+=78;wrap(t.name,62,700);y+=24;
+  wrap(t.hook,120,700);y+=10;font(42);g.fillText(t.when,80,y);y+=78;wrap(t.name,62,700);y+=24;
   for(const l of t.ev){let n=42;font(n);while(n>26&&g.measureText(l).width>920)font(--n);g.fillText(l,80,y);y+=62}
   if(t.grid){
     const max=Math.max(...t.grid.flat()),cw=920/24,ch=42,top=1500-7*ch;
     t.grid.forEach((r,i)=>r.forEach((n,x)=>{g.beginPath();g.arc(80+(x+.5)*cw,top+(i+.5)*ch,dot(n,max)*18,0,7);g.fill()}));
     font(28);['밤 12시','낮 12시','밤 11시'].forEach((s,i)=>{g.textAlign=['left','center','right'][i];g.fillText(s,80+i*460,1540)});g.textAlign='left';
   }
-  font(52,700);g.fillText('너는 뭐 좋아해?',80,1625);foot(ink);return done();
+  font(52,700);g.fillText(ASK,80,1625);foot(ink);return done();
 }
 // 폰에서는 공유 창을 열어 스토리나 사진첩으로 바로 보내고, 안 되면 파일로 저장한다
 async function shareImage(name,b){
@@ -822,7 +823,7 @@ function buildSlides(){
   out.push(['dark',()=>`<div class="hd">${isSample?'지어낸 샘플이에요':'다 읽었어요'}</div><p class="xl">저장 ${items.length.toLocaleString()}개에서 나를 찾아볼게요</p>`]);
   if(r)out.push(['paper',()=>`<div class="hd">요새 나는</div><p class="xl">${r.up?esc(r.up.c)+'에 부쩍 관심이 늘었어요':'여전히 '+esc(r.top[0])}</p><div>${r.up?`${span} 저장의 ${r.up.b}%예요. 그 전에는 ${r.up.a}%였어요.`:`${span} 저장의 ${Math.round(r.top[1]/r.total*100)}%로 가장 많아요.`}</div>`]);
   if(f.length)out.push(['dark',()=>`<div class="hd">나도 몰랐던 나</div>${f.map(([a,b,c])=>`<div class="fact"><span>${esc(a)}</span><span class="md">${esc(b)}</span><span>${esc(c)}</span></div>`).join('')}`]);
-  out.push(['type',()=>{const t=myType();return `<p class="xl">${esc(t.hook)}</p><div><div>${esc(t.when)}</div><div class="md">${esc(t.pre)} <span style="white-space:nowrap">${esc(t.noun)}</span></div></div><div>${t.ev.map(e=>`<div>${esc(e)}</div>`).join('')}</div>${gridSVG(t.grid)}<div class="row"><button class="btn fill" type="button" data-act="type">이 카드 공유하기</button></div>${typePicker(t)}`}]);
+  out.push(['type',()=>{const t=myType();return `<p class="xl" lang="en">${esc(t.hook)}</p><div><div>${esc(t.when)}</div><div class="md">${esc(t.pre)} <span style="white-space:nowrap">${esc(t.noun)}</span></div></div><div>${t.ev.map(e=>`<div>${esc(e)}</div>`).join('')}</div>${gridSVG(t.grid)}<div class="row"><button class="btn fill" type="button" data-act="type">이 카드 공유하기</button></div>${typePicker(t)}`}]);
   if(io&&io.in.length+io.out.length)out.push(['dark',()=>{const c=ioCard();return `<div class="hd">${esc(c.title)}</div><div><div class="xl">IN <small>${IO_SAY.in}</small></div>${c.in.map(v=>`<div class="md">${esc(v)}</div>`).join('')}</div><div><div class="xl">OUT <small>${IO_SAY.out}</small></div>${c.out.map(v=>`<div class="md out">${esc(v)}</div>`).join('')}</div><div class="row"><button class="btn" type="button" data-act="io">이 카드 공유하기</button><button class="btn" type="button" data-act="edit">직접 고치기</button></div>`}]);
   return out;
 }
