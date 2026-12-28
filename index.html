@@ -108,6 +108,7 @@ a.go{color:var(--accent);font-weight:500;text-decoration:none;min-height:40px;di
 .iocard{max-width:340px;border-radius:16px;overflow:hidden;word-break:keep-all}
 .io{display:grid;gap:10px;padding:20px 22px}.io h3{font:700 52px/1 var(--display);margin:0;letter-spacing:-.02em}
 .io.in{background:#FF6B93;color:#1A0A10}.io.out{background:#15171C;color:#ECEEF3}
+.io h3 small,.slide .xl small{font-size:18px;font-weight:500;letter-spacing:0}
 .io .k{font-size:14px}.io ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .io li button{font:500 21px/1.3 var(--display);color:inherit;background:none;border:0;padding:4px 0;min-height:36px;width:100%;display:flex;justify-content:space-between;gap:10px;text-align:left;cursor:pointer}
 .io li button span:last-child{font-size:14px;opacity:.7}.io.out li button span:first-child{text-decoration:line-through;text-decoration-thickness:2px}
@@ -658,7 +659,7 @@ function renderYear(){
     +(c.lines.length?`<div>${c.lines.map(l=>`<div class="one">${esc(l)}</div>`).join('')}</div>`:'');
 }
 /* In & Out: 고친 내용은 카드 제목(기간)마다 따로 이 브라우저에 남는다 */
-const IO_MAX=5;const readIO=()=>{try{return JSON.parse(localStorage.getItem('io')||'{}')||{}}catch(e){return {}}};let ioEdit=readIO(); // 샘플에서 고친 것은 저장하지 않는다
+const IO_MAX=5,IO_SAY={in:'더 할 것',out:'보내줄 것'};const readIO=()=>{try{return JSON.parse(localStorage.getItem('io')||'{}')||{}}catch(e){return {}}};let ioEdit=readIO(); // 샘플에서 고친 것은 저장하지 않는다
 const saveIO=()=>{if(!isSample)save('io',ioEdit)};
 function ioCard(){
   if(!all.length)return null;
@@ -670,10 +671,10 @@ let ioShare='';
 function renderIO(){
   const c=ioCard(),b=!c||!(c.in.length+c.out.length);
   $('#saveIO').disabled=b;$('#copyIO').disabled=b;$('#resetIO').hidden=!c||!c.edited;
-  if(!c){ioShare='';$('#ioHint').textContent='';$('#iocard').innerHTML='<div class="io in"><div class="k">저장 목록을 불러오면</div><h3>IN</h3><div>요즘 더 끌리는 것</div></div><div class="io out"><h3>OUT</h3><div>이제 보내 줄 것</div></div>';return}
-  ioShare=[c.title,'IN: '+c.in.join(', '),'OUT: '+c.out.join(', '),SITE].join('\n');
+  if(!c){ioShare='';$('#ioHint').textContent='';$('#iocard').innerHTML='<div class="io in"><div class="k">저장 목록을 불러오면</div><h3>IN <small>더 할 것</small></h3></div><div class="io out"><h3>OUT <small>보내줄 것</small></h3></div>';return}
+  ioShare=[c.title,`IN(${IO_SAY.in}): `+c.in.join(', '),`OUT(${IO_SAY.out}): `+c.out.join(', '),SITE].join('\n');
   $('#ioNames').innerHTML=RULES.map(r=>`<option value="${esc(r[0])}">`).join('');
-  const side=(k,t)=>`<div class="io ${k}">${k==='in'?`<div class="k">${esc(c.title)}</div>`:''}<h3>${t}</h3>${c[k].length?`<ul>${c[k].map((v,i)=>`<li><button type="button" data-k="${k}" data-i="${i}" aria-label="${esc(v)} 빼기"><span>${esc(v)}</span><span aria-hidden="true">✕</span></button></li>`).join('')}</ul>`:'<div>비어 있어요</div>'}`
+  const side=(k,t)=>`<div class="io ${k}">${k==='in'?`<div class="k">${esc(c.title)}</div>`:''}<h3>${t} <small>${IO_SAY[k]}</small></h3>${c[k].length?`<ul>${c[k].map((v,i)=>`<li><button type="button" data-k="${k}" data-i="${i}" aria-label="${esc(v)} 빼기"><span>${esc(v)}</span><span aria-hidden="true">✕</span></button></li>`).join('')}</ul>`:'<div>비어 있어요</div>'}`
     +(c[k].length<IO_MAX?`<form data-k="${k}"><input list="ioNames" maxlength="12" placeholder="주제나 직접 쓰기" aria-label="${t}에 추가할 것"><button class="btn sm" type="submit">추가</button></form>`:'')+'</div>';
   $('#iocard').innerHTML=side('in','IN')+side('out','OUT');
   $('#ioHint').textContent=(c.edited?'직접 고친 목록입니다.':c.why?`${c.why} 비중이 늘어난 주제를 IN, 줄어든 주제를 OUT으로 추천했어요.`:'저장이 적어서 추천하지 못했어요. 직접 채워 보세요.')+' 누르면 빠지고, 각각 5개까지 넣을 수 있어요.';
@@ -755,11 +756,11 @@ function storyImage(head,blocks,top,lines){
   foot(col('--mut'));return done();
 }
 function ioImage(){
-  const c=ioCard(),{g,font,foot,done}=storyCanvas(),big=t=>{font(200,700);return t};
+  const c=ioCard(),{g,font,foot,done}=storyCanvas(),head=(t,say,y)=>{font(200,700);g.fillText(t,72,y);const w=g.measureText(t).width;font(56);g.fillText(say,72+w+32,y)};
   const list=(l,y,max,room,cut)=>{const step=Math.min(max,room/Math.max(1,l.length));for(const v of l){let n=Math.round(step*.7);font(n);while(n>24&&g.measureText(v).width>920)font(--n);g.fillText(v,80,y);if(cut)g.fillRect(80,y-n*.36,g.measureText(v).width,5);y+=step}};
   g.fillStyle='#FF6B93';g.fillRect(0,0,1080,1010);g.fillStyle='#15171C';g.fillRect(0,1010,1080,910);
-  g.fillStyle='#1A0A10';font(52);g.fillText(c.title,80,290);g.fillText(big('IN'),72,500);list(c.in,625,112,400);
-  g.fillStyle='#ECEEF3';g.fillText(big('OUT'),72,1220);list(c.out,1330,100,310,true);
+  g.fillStyle='#1A0A10';font(52);g.fillText(c.title,80,290);head('IN',IO_SAY.in,500);list(c.in,625,112,400);
+  g.fillStyle='#ECEEF3';head('OUT',IO_SAY.out,1220);list(c.out,1330,100,310,true);
   foot('#ECEEF3');return done();
 }
 function yearImage(){const c=yearCard();return storyImage(c.k,[...(c.prev?[[c.y-1+'년의 나',c.prev,false]]:[]),[c.y+'년의 나',c.now,true]],c.top,c.lines)}
@@ -792,7 +793,7 @@ function buildSlides(){
   if(r)out.push(['paper',()=>`<div class="hd">요새 나는</div><p class="xl">${r.up?esc(r.up.c)+'에 부쩍 관심이 늘었어요':'여전히 '+esc(r.top[0])}</p><div>${r.up?`${span} 저장의 ${r.up.b}%예요. 그 전에는 ${r.up.a}%였어요.`:`${span} 저장의 ${Math.round(r.top[1]/r.total*100)}%로 가장 많아요.`}</div>`]);
   if(f.length)out.push(['dark',()=>`<div class="hd">나도 몰랐던 나</div>${f.map(([a,b,c])=>`<div class="fact"><span>${esc(a)}</span><span class="md">${esc(b)}</span><span>${esc(c)}</span></div>`).join('')}`]);
   out.push(['rose',()=>{const t=myType();return `<div class="hd">${esc(t.when)}</div><div><div class="md">${esc(t.pre)}</div><p class="xl">${esc(t.noun)}</p></div><div>${t.ev.map(e=>`<div>${esc(e)}</div>`).join('')}</div><div class="row"><button class="btn fill" type="button" data-act="type">이 카드 공유하기</button></div>${typePicker(t)}`}]);
-  if(io&&io.in.length+io.out.length)out.push(['dark',()=>{const c=ioCard();return `<div class="hd">${esc(c.title)}</div><div><div class="xl">IN</div>${c.in.map(v=>`<div class="md">${esc(v)}</div>`).join('')}</div><div><div class="xl">OUT</div>${c.out.map(v=>`<div class="md out">${esc(v)}</div>`).join('')}</div><div class="row"><button class="btn" type="button" data-act="io">이 카드 공유하기</button><button class="btn" type="button" data-act="edit">직접 고치기</button></div>`}]);
+  if(io&&io.in.length+io.out.length)out.push(['dark',()=>{const c=ioCard();return `<div class="hd">${esc(c.title)}</div><div><div class="xl">IN <small>${IO_SAY.in}</small></div>${c.in.map(v=>`<div class="md">${esc(v)}</div>`).join('')}</div><div><div class="xl">OUT <small>${IO_SAY.out}</small></div>${c.out.map(v=>`<div class="md out">${esc(v)}</div>`).join('')}</div><div class="row"><button class="btn" type="button" data-act="io">이 카드 공유하기</button><button class="btn" type="button" data-act="edit">직접 고치기</button></div>`}]);
   return out;
 }
 function showSlide(i){
