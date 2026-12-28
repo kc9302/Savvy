@@ -30,7 +30,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--bod
 .wrap{max-width:720px;margin:0 auto;padding-inline:16px;padding-block:20px 64px;display:grid;gap:22px}
 .wrap>*{min-width:0}
 h1{font:400 30px/1.15 var(--display);margin:0;letter-spacing:.01em;text-wrap:balance}
-h2{font:400 21px/1.2 var(--display);margin:0 0 10px;letter-spacing:.01em}
+h2{scroll-margin-top:64px;font:400 21px/1.2 var(--display);margin:0 0 10px;letter-spacing:.01em}
 p{margin:0}
 .sub{color:var(--mut);margin-top:4px}
 .priv{margin-top:8px;font-size:13px;color:var(--mut);border-left:3px solid var(--accent);padding-left:10px}
@@ -104,8 +104,15 @@ a.go{color:var(--accent);font-weight:500;text-decoration:none;min-height:40px;di
 .tcard .top{display:grid;gap:4px}.tcard .top div{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 .tcard .one{font-size:13px;color:var(--mut)}
 .ycard{aspect-ratio:auto;gap:16px}
-.io{display:grid;gap:8px}.io h3{font:400 24px/1.2 var(--display);margin:0}.io .in{color:var(--accent)}
-.io form{display:flex;gap:6px}.io input{font:inherit;font-size:16px;flex:1;min-width:0;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.iocard{max-width:340px;border-radius:16px;overflow:hidden;word-break:keep-all}
+.io{display:grid;gap:10px;padding:20px 22px}.io h3{font:700 52px/1 var(--display);margin:0;letter-spacing:-.02em}
+.io.in{background:#FF6B93;color:#1A0A10}.io.out{background:#15171C;color:#ECEEF3}
+.io .k{font-size:14px}.io ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.io li button{font:500 21px/1.3 var(--display);color:inherit;background:none;border:0;padding:4px 0;min-height:36px;width:100%;display:flex;justify-content:space-between;gap:10px;text-align:left;cursor:pointer}
+.io li button span:last-child{font-size:14px;opacity:.7}.io.out li button span:first-child{text-decoration:line-through;text-decoration-thickness:2px}
+.io form{display:flex;gap:6px}.io input{font:inherit;font-size:16px;flex:1;min-width:0;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}
+.io input::placeholder{color:inherit;opacity:.7}.io .btn{background:transparent;color:inherit;border-color:currentColor;min-height:40px}
+.io button:focus-visible,.io input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .ycard .type{font-size:22px;white-space:normal;word-break:keep-all;margin-top:2px}
 .ycard .type.now{color:var(--accent);font-size:28px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -140,7 +147,7 @@ textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,Menlo,Consolas,m
   <section id="drop" aria-labelledby="loadH">
     <h2 id="loadH" style="margin:0">내 저장 목록 불러오기</h2>
     <input id="file" type="file" multiple hidden accept=".zip,.json,.html,.htm,application/zip,application/json,text/html">
-    <button class="btn pri" id="pick" type="button">내보내기 파일 선택</button>
+    <div class="row"><button class="btn pri" id="pick" type="button">내보내기 파일 선택</button><button class="btn" id="sample" type="button">샘플로 먼저 보기</button></div>
     <p class="hint">인스타에서 받은 ZIP을 그대로 고르면 됩니다. 압축을 풀 필요가 없습니다. 파일 이름은 instagram-계정명-날짜-….zip 처럼 생겼습니다. 파일이 준비되기까지 시간이 걸리니, 요청해 둔 동안 이 주소를 북마크해 두세요.</p>
     <p class="hint" id="inapp" hidden>인스타 앱 안에서 연 것 같습니다. 이 화면에서는 파일 선택이 안 될 수 있으니, 오른쪽 위 메뉴(⋯)에서 "외부 브라우저로 열기"를 눌러 크롬이나 사파리에서 여세요.</p>
     <details>
@@ -192,7 +199,7 @@ textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,Menlo,Consolas,m
   <section class="pane" id="paneTaste" role="tabpanel" aria-labelledby="tabTaste" hidden>
     <section aria-labelledby="ioH">
       <h2 id="ioH">나의 In &amp; Out</h2>
-      <div class="tcard ycard" id="iocard"></div>
+      <div class="iocard" id="iocard"></div>
       <datalist id="ioNames"></datalist>
       <div class="row" style="margin-top:10px"><button class="btn pri" id="saveIO" type="button">카드 이미지로 저장</button><button class="btn" id="copyIO" type="button">문구 복사</button><button class="btn" id="resetIO" type="button">추천으로 되돌리기</button></div>
       <p class="hint" id="ioHint" style="margin-top:8px"></p>
@@ -429,14 +436,26 @@ function compare(a,b){
   return {cur,prev,up:d[0].d>=3?d[0]:null,down:lo.d<=-3?lo:null,diff:d};
 }
 const yearDiff=(all,y)=>compare(all.filter(x=>x.date.startsWith(y-1+'-')),all.filter(x=>x.date.startsWith(y+'-')));
-// In & Out 추천: 그 해 상반기와 하반기를 비교해 늘어난 주제는 In, 줄어든 주제는 Out(각 3개까지)
-// 반년 치가 모자라면 전년과 비교하고, 그것도 모자라면 추천하지 않는다(basis='')
-function suggestIO(all,y){
-  const yr=all.filter(x=>x.date.startsWith(y+'-')),h2=x=>+x.date.slice(5,7)>6;
-  let r=compare(yr.filter(x=>!h2(x)),yr.filter(h2)),basis='half';
-  if(!r.prev){r=yearDiff(all,y);basis='year'}
-  if(!r.prev)return {basis:'',in:[],out:[]};
-  return {basis,in:r.diff.filter(e=>e.d>0).slice(0,3).map(e=>e.c),out:r.diff.filter(e=>e.d<0).reverse().slice(0,3).map(e=>e.c)};
+// In & Out 추천: 고른 기간 안에서 앞과 뒤를 비교해 늘어난 주제는 In, 줄어든 주제는 Out(각 3개까지)
+// 전체는 최근 1년과 그 전, 최근 3개월은 직전 3개월, 연도는 상반기와 하반기. 저장이 모자라면 다음 방법으로 넘어가고, 다 모자라면 추천하지 않는다
+function suggestIO(all,p,now){
+  const d=all.filter(x=>x.ts&&x.date),day=86400,pick=f=>d.filter(f),between=(a,b)=>pick(x=>x.ts>=now-a*day&&x.ts<now-b*day);
+  const half=l=>{if(!l.length)return [[],[]];const t=l.map(x=>x.ts),mid=(t.reduce((a,b)=>Math.min(a,b))+t.reduce((a,b)=>Math.max(a,b)))/2;return [l.filter(x=>x.ts<mid),l.filter(x=>x.ts>=mid)]};
+  const inP=pick(x=>inPeriod(x,p,now)),h2=x=>+x.date.slice(5,7)>6;
+  const tries=p==='3m'?[[between(180,90),inP,'직전 3개월보다'],[...half(inP),'최근 3개월의 앞쪽보다 뒤쪽에']]
+    :p?[[inP.filter(x=>!h2(x)),inP.filter(h2),p+'년 상반기보다 하반기에'],[pick(x=>x.date.startsWith(p-1+'-')),inP,p-1+'년보다 '+p+'년에']]
+    :[[between(1e6,365),between(365,-1),'그 전보다 최근 1년에'],[...half(d),'저장한 기간의 앞쪽보다 뒤쪽에']];
+  for(const [a,b,why] of tries){
+    const r=compare(a,b);
+    if(r.prev)return {why,in:r.diff.filter(e=>e.d>0).slice(0,3).map(e=>e.c),out:r.diff.filter(e=>e.d<0).reverse().slice(0,3).map(e=>e.c)};
+  }
+  return {why:'',in:[],out:[]};
+}
+// 전체 기간은 12~2월에만 새해 제목을 쓴다
+function ioTitle(p,now){
+  if(p)return (p==='3m'?'요즘':p+'년')+' 나의 In & Out';
+  const t=new Date(now*1000),m=t.getMonth();
+  return m===11||m<2?`나의 ${t.getFullYear()+(m===11?1:0)} In & Out`:'나의 In & Out';
 }
 /* ---------- 기간 끝 ---------- */
 const nowTs=()=>Date.now()/1000;
@@ -526,7 +545,7 @@ function list(){
     return `<article class="item" data-h="${esc(x.href)}"><div class="meta"><span>${x.date||'날짜 모름'}</span>${x.title?`<span>@${esc(x.title)}</span>`:''}</div>`
     +`<p class="cap">${esc(x.text)||'<span class="hint">캡션 없음</span>'}</p>`
     +(subs.length?`<div class="tags">${x.tags.map(t=>`<button class="tag on" type="button" data-t="${esc(t)}" title="누르면 뗍니다">${esc(t)} ✕</button>`).join('')}${rest.length?`<button class="tag add" type="button" data-add="1">+ 태그</button><span class="tags" data-pool hidden>${rest.map(t=>`<button class="tag" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</span>`:''}</div>`:'')
-    +`<div class="act"><select data-h="${esc(x.href)}" aria-label="주제">${names.map(c=>`<option${c===x.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><a class="go" href="${esc(x.href)}" target="_blank" rel="noopener">인스타에서 열기</a></div>`
+    +`<div class="act"><select data-h="${esc(x.href)}" aria-label="주제">${names.map(c=>`<option${c===x.cat?' selected':''}>${esc(c)}</option>`).join('')}</select>${isSample?'':`<a class="go" href="${esc(x.href)}" target="_blank" rel="noopener">인스타에서 열기</a>`}</div>`
     +(x.why?`<div class="why">"${esc(x.why)}" 때문에 ${esc(x.cat)}으로 분류됨</div>`:'')+`</article>`}).join('')
     +(v.length?'':'<p class="hint">조건에 맞는 항목이 없습니다.</p>');
   $('#more').hidden=v.length<=shown;$('#more').textContent=`더 보기 (${Math.min(60,v.length-shown)}개)`;
@@ -608,25 +627,26 @@ function renderYear(){
     +`<div><div class="k">${c.y}년의 나</div><div class="type now">${esc(c.now)}</div></div><div class="top">${c.top.map(([n,s])=>`<div><span>${esc(n)}</span><span>${Math.round(s*100)}%</span></div>`).join('')}</div>`
     +(c.lines.length?`<div>${c.lines.map(l=>`<div class="one">${esc(l)}</div>`).join('')}</div>`:'');
 }
-/* In & Out: 고친 내용은 해마다 따로 이 브라우저에 남는다 */
-const IO_MAX=5;let ioEdit={};try{ioEdit=JSON.parse(localStorage.getItem('io')||'{}')||{}}catch(e){}
+/* In & Out: 고친 내용은 카드 제목(기간)마다 따로 이 브라우저에 남는다 */
+const IO_MAX=5;const readIO=()=>{try{return JSON.parse(localStorage.getItem('io')||'{}')||{}}catch(e){return {}}};let ioEdit=readIO(); // 샘플에서 고친 것은 저장하지 않는다
+const saveIO=()=>{if(!isSample)save('io',ioEdit)};
 function ioCard(){
   if(!all.length)return null;
-  const y=cardYear(all,period,nowTs()),s=suggestIO(all,y),e=ioEdit[y];
-  return {y,basis:s.basis,edited:!!e,in:e?e.in:s.in,out:e?e.out:s.out};
+  const title=ioTitle(period,nowTs()),s=suggestIO(all,period,nowTs()),e=ioEdit[title];
+  return {title,why:s.why,edited:!!e,in:e?e.in:s.in,out:e?e.out:s.out};
 }
-function editIO(fn){const c=ioCard();if(!c)return;const n={in:[...c.in],out:[...c.out]};fn(n);ioEdit[c.y]=n;save('io',ioEdit);renderIO()}
+function editIO(fn){const c=ioCard();if(!c)return;const n={in:[...c.in],out:[...c.out]};fn(n);ioEdit[c.title]=n;saveIO();renderIO()}
 let ioShare='';
 function renderIO(){
   const c=ioCard(),b=!c||!(c.in.length+c.out.length);
   $('#saveIO').disabled=b;$('#copyIO').disabled=b;$('#resetIO').hidden=!c||!c.edited;
-  if(!c){ioShare='';$('#ioHint').textContent='';$('#iocard').innerHTML='<div class="k">저장 목록을 불러오면</div><div class="type">새해에 들일 것과 보낼 것을 골라 드려요</div>';return}
-  ioShare=[`나의 ${c.y+1} In & Out`,'IN: '+c.in.join(', '),'OUT: '+c.out.join(', '),SITE].join('\n');
+  if(!c){ioShare='';$('#ioHint').textContent='';$('#iocard').innerHTML='<div class="io in"><div class="k">저장 목록을 불러오면</div><h3>IN</h3><div>요즘 더 끌리는 것</div></div><div class="io out"><h3>OUT</h3><div>이제 보내 줄 것</div></div>';return}
+  ioShare=[c.title,'IN: '+c.in.join(', '),'OUT: '+c.out.join(', '),SITE].join('\n');
   $('#ioNames').innerHTML=RULES.map(r=>`<option value="${esc(r[0])}">`).join('');
-  const side=(k,t)=>`<div class="io"><h3 class="${k}">${t}</h3><div class="tags">${c[k].map((v,i)=>`<button class="tag${k==='in'?' on':''}" type="button" data-k="${k}" data-i="${i}" aria-label="${esc(v)} 빼기">${esc(v)} ✕</button>`).join('')||'<span class="hint">비어 있어요</span>'}</div>`
+  const side=(k,t)=>`<div class="io ${k}">${k==='in'?`<div class="k">${esc(c.title)}</div>`:''}<h3>${t}</h3>${c[k].length?`<ul>${c[k].map((v,i)=>`<li><button type="button" data-k="${k}" data-i="${i}" aria-label="${esc(v)} 빼기"><span>${esc(v)}</span><span aria-hidden="true">✕</span></button></li>`).join('')}</ul>`:'<div>비어 있어요</div>'}`
     +(c[k].length<IO_MAX?`<form data-k="${k}"><input list="ioNames" maxlength="12" placeholder="주제나 직접 쓰기" aria-label="${t}에 추가할 것"><button class="btn sm" type="submit">추가</button></form>`:'')+'</div>';
-  $('#iocard').innerHTML=`<div class="k">나의 ${c.y+1} In &amp; Out</div>`+side('in','IN')+side('out','OUT');
-  $('#ioHint').textContent=(c.edited?'직접 고친 목록입니다.':c.basis==='half'?`${c.y}년 하반기에 비중이 늘어난 주제를 IN, 줄어든 주제를 OUT으로 추천했어요.`:c.basis==='year'?`${c.y-1}년보다 비중이 늘어난 주제를 IN, 줄어든 주제를 OUT으로 추천했어요.`:'저장이 적어서 추천하지 못했어요. 직접 채워 보세요.')+' 누르면 빠지고, 각각 5개까지 넣을 수 있어요.';
+  $('#iocard').innerHTML=side('in','IN')+side('out','OUT');
+  $('#ioHint').textContent=(c.edited?'직접 고친 목록입니다.':c.why?`${c.why} 비중이 늘어난 주제를 IN, 줄어든 주제를 OUT으로 추천했어요.`:'저장이 적어서 추천하지 못했어요. 직접 채워 보세요.')+' 누르면 빠지고, 각각 5개까지 넣을 수 있어요.';
 }
 let cardShare='';
 function renderTaste(){
@@ -680,13 +700,13 @@ async function saveFile(filename,data,type){
 // blocks: [작은 글, 큰 글, 강조 여부] 목록, top: [주제, 비율] 목록, lines: 아래쪽 한 줄 문구
 function storyCanvas(){
   const cs=getComputedStyle(document.documentElement),c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');
-  const col=n=>cs.getPropertyValue(n).trim(),font=n=>g.font=`400 ${n}px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif`;
+  const col=n=>cs.getPropertyValue(n).trim(),font=(n,w=400)=>g.font=`${w} ${n}px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif`;
   g.fillStyle=col('--surface');g.fillRect(0,0,1080,1920);
-  g.fillStyle=col('--mut');font(36);g.fillText('저장됨 취향 지도 · '+SITE,80,1660);
-  return {g,col,font,done:()=>new Promise(r=>c.toBlob(r,'image/png'))};
+  const foot=color=>{g.fillStyle=color;font(36);g.fillText((isSample?'샘플 · ':'')+'저장됨 취향 지도 · '+SITE,80,1680)};
+  return {g,col,font,foot,done:()=>new Promise(r=>c.toBlob(r,'image/png'))};
 }
 function storyImage(head,blocks,top,lines){
-  const {g,col,font,done}=storyCanvas();
+  const {g,col,font,foot,done}=storyCanvas();
   let y=310;g.fillStyle=col('--mut');let hs=46;font(hs);while(hs>28&&g.measureText(head).width>920)font(--hs);g.fillText(head,80,y);y+=120;
   for(const [k,t,hot] of blocks){
     g.fillStyle=col('--mut');font(38);if(k){g.fillText(k,80,y);y+=hot?104:88}
@@ -699,19 +719,15 @@ function storyImage(head,blocks,top,lines){
     g.fillStyle=col('--track');g.fillRect(80,y+20,920,14);g.fillStyle=col('--accent');g.fillRect(80,y+20,920*s,14);y+=112}
   g.fillStyle=col('--ink');y+=10;
   for(const l of lines.filter(Boolean)){let n=38;font(n);while(n>24&&g.measureText(l).width>920)font(--n);g.fillText(l,80,y);y+=58}
-  return done();
+  foot(col('--mut'));return done();
 }
 function ioImage(){
-  const c=ioCard(),{g,col,font,done}=storyCanvas();let y=330;const step=Math.min(116,700/(c.in.length+c.out.length));
-  g.fillStyle=col('--ink');font(64);g.fillText(`나의 ${c.y+1} In & Out`,80,y);y+=150;
-  for(const [t,l,hot] of [['IN',c.in,true],['OUT',c.out,false]]){
-    if(!l.length)continue;
-    g.fillStyle=col(hot?'--accent':'--mut');font(84);g.fillText(t,80,y);y+=130;
-    g.fillStyle=col(hot?'--ink':'--mut');
-    for(const v of l){font(Math.round(step*.62));g.fillText(v,80,y);if(!hot)g.fillRect(80,y-step*.22,g.measureText(v).width,4);y+=step}
-    y+=70;
-  }
-  return done();
+  const c=ioCard(),{g,font,foot,done}=storyCanvas(),big=t=>{font(200,700);return t};
+  const list=(l,y,max,room,cut)=>{const step=Math.min(max,room/Math.max(1,l.length));for(const v of l){let n=Math.round(step*.7);font(n);while(n>24&&g.measureText(v).width>920)font(--n);g.fillText(v,80,y);if(cut)g.fillRect(80,y-n*.36,g.measureText(v).width,5);y+=step}};
+  g.fillStyle='#FF6B93';g.fillRect(0,0,1080,1010);g.fillStyle='#15171C';g.fillRect(0,1010,1080,910);
+  g.fillStyle='#1A0A10';font(52);g.fillText(c.title,80,290);g.fillText(big('IN'),72,500);list(c.in,625,112,400);
+  g.fillStyle='#ECEEF3';g.fillText(big('OUT'),72,1220);list(c.out,1330,100,310,true);
+  foot('#ECEEF3');return done();
 }
 function yearImage(){const c=yearCard();return storyImage(c.k,[...(c.prev?[[c.y-1+'년의 나',c.prev,false]]:[]),[c.y+'년의 나',c.now,true]],c.top,c.lines)}
 function cardImage(){
@@ -731,13 +747,22 @@ async function shareImage(name,b){
 
 /* ---------- 불러오기 ---------- */
 function loadEmpty(){store.clear();isSample=false;rebuild()}
+// 파일이 없는 사람이 결과를 미리 보는 지어낸 저장 목록: [글, 1년 넘은 저장 수, 최근 1년 저장 수]
+const SAMPLE=[['간단한 집밥 레시피, 10분이면 되는 요리',8,34],['초보 러닝 루틴, 마라톤 준비 운동',5,26],['주말에 가기 좋은 제주 여행 숙소',14,18],['월세 아끼는 재테크, 적금 비교',6,17],['퇴근하고 읽기 좋은 책추천 독서 목록',7,12],
+  ['성수 맛집 모음, 예약 되는 식당',22,15],['지친 마음을 위로하는 글귀 명언',30,7],['이직 준비 이력서와 면접 정리',20,8],['가을 코디, 데일리룩 패션',16,5]];
+function loadSample(){
+  store.clear();isSample=true;let i=0;const now=nowTs(),list=[];
+  for(const [text,a,b] of SAMPLE)for(const [n,from,span] of [[a,370,350],[b,2,355]])for(let j=0;j<n;j++)list.push({href:'sample-'+(++i),ts:Math.round(now-(from+(j+.5)/n*span)*86400),title:'',text});
+  add(list);filter=null;sub=null;shown=60;rebuild();classifyAll();render();showTab('taste');
+  $('#msg').textContent='지어낸 샘플입니다. 내 파일을 고르면 내 결과로 바뀝니다.';$('#ioH').scrollIntoView();
+}
 async function load(files){
   const msg=$('#msg');msg.textContent='읽는 중입니다...';
   try{
-    const prev=new Map(store);store.clear();let got=0;const notes=[],read=[];
+    const prev=new Map(store),wasSample=isSample;store.clear();let got=0;const notes=[],read=[];
     for(const f of files){const r=await readFile(f);got+=r.list.length;notes.push(...r.notes);read.push(...(r.read||[f.name]));add(r.list)}
-    if(!got){store.clear();for(const [k,v] of prev)store.set(k,v);classifyAll();render();msg.textContent=(notes.join(' ')||'저장된 게시물을 찾지 못했습니다.');return}
-    isSample=false;filter=null;sub=null;shown=60;rebuild();classifyAll();render();
+    isSample=false;if(!got){isSample=wasSample;store.clear();for(const [k,v] of prev)store.set(k,v);classifyAll();render();msg.textContent=(notes.join(' ')||'저장된 게시물을 찾지 못했습니다.');return}
+    ioEdit=readIO();filter=null;sub=null;shown=60;rebuild();classifyAll();render();
     msg.textContent=`${store.size.toLocaleString()}개를 불러왔습니다. 읽은 파일: ${read.slice(0,5).join(', ')}${read.length>5?' 외 '+(read.length-5)+'개':''}. ${notes.join(' ')}`;
   }catch(e){msg.textContent='읽지 못했습니다. '+(e&&e.message||e)}
 }
@@ -750,6 +775,7 @@ function exportCSV(){
 /* ---------- 이벤트 ---------- */
 function showTab(t){const f=t==='find';$('#tabFind').setAttribute('aria-selected',f);$('#tabTaste').setAttribute('aria-selected',!f);$('#paneFind').hidden=!f;$('#paneTaste').hidden=f;if(!f)requestAnimationFrame(fitType);try{localStorage.setItem('tab',t)}catch(e){}}
 $('#tabFind').onclick=()=>showTab('find');$('#tabTaste').onclick=()=>showTab('taste');
+$('#sample').onclick=()=>{ioEdit={};loadSample()};
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)load(fs)};
 const drop=$('#drop');
@@ -769,16 +795,16 @@ $('#list').onclick=e=>{
   const tg=e.target.closest('.tag[data-t]');if(!tg)return;
   const x=store.get(h.replace(/\/$/,''));if(!x)return;
   const t=tg.dataset.t,cur=new Set(x.tags);cur.has(t)?cur.delete(t):cur.add(t);
-  ovt[h]=[...cur];save('ovt',ovt);classify(x);render();
+  ovt[h]=[...cur];if(!isSample)save('ovt',ovt);classify(x);render();
 };
-$('#list').onchange=e=>{if(e.target.tagName!=='SELECT')return;ov[e.target.dataset.h]=e.target.value;delete ovt[e.target.dataset.h];save('ov',ov);save('ovt',ovt);const x=store.get(e.target.dataset.h.replace(/\/$/,''));if(x)classify(x);render()};
+$('#list').onchange=e=>{if(e.target.tagName!=='SELECT')return;ov[e.target.dataset.h]=e.target.value;delete ovt[e.target.dataset.h];if(!isSample){save('ov',ov);save('ovt',ovt)}const x=store.get(e.target.dataset.h.replace(/\/$/,''));if(x)classify(x);render()};
 $('#csv').onclick=exportCSV;
 $('#saveCard').onclick=async()=>{if(items.length)shareImage('my-taste-card.png',await cardImage())};
 $('#saveYear').onclick=async()=>{if(yearCard())shareImage('my-new-year-card.png',await yearImage())};
 $('#saveIO').onclick=async()=>shareImage('my-in-and-out.png',await ioImage());
 $('#copyIO').onclick=()=>doCopy(ioShare,$('#copyIO'));
-$('#resetIO').onclick=()=>{const c=ioCard();if(!c)return;delete ioEdit[c.y];save('io',ioEdit);renderIO()};
-$('#iocard').onclick=e=>{const b=e.target.closest('.tag');if(b)editIO(n=>n[b.dataset.k].splice(+b.dataset.i,1))};
+$('#resetIO').onclick=()=>{const c=ioCard();if(!c)return;delete ioEdit[c.title];saveIO();renderIO()};
+$('#iocard').onclick=e=>{const b=e.target.closest('[data-i]');if(b)editIO(n=>n[b.dataset.k].splice(+b.dataset.i,1))};
 $('#iocard').onsubmit=e=>{
   e.preventDefault();const k=e.target.dataset.k,v=e.target.querySelector('input').value.trim();if(!v)return;
   editIO(n=>{for(const s of ['in','out'])n[s]=n[s].filter(t=>t!==v);if(n[k].length<IO_MAX)n[k].push(v)}); // 한쪽에만 있게 한다
