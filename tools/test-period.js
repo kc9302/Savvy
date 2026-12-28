@@ -2,7 +2,7 @@
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const code = html.split("/* ---------- 기간 ---------- */")[1].split("/* ---------- 기간 끝 ---------- */")[0];
-const { periodOptions, cardYear, yearDiff, suggestIO, ioTitle } = new Function(code + ";return {periodOptions,cardYear,yearDiff,suggestIO,ioTitle}")();
+const { periodOptions, cardYear, yearDiff, suggestIO, ioTitle, typeOf, recentRise, surprises, hoursOf } = new Function(code + ";return {periodOptions,cardYear,yearDiff,suggestIO,ioTitle,typeOf,recentRise,surprises,hoursOf}")();
 const ts = d => Date.parse(d + "T12:00:00") / 1000;
 const mk = (d, cat, n) => Array.from({ length: n }, () => ({ date: d, ts: d ? ts(d) : 0, cat }));
 const all = [...mk("2025-05-01", "요리", 15), ...mk("2025-06-01", "여행", 5), ...mk("2026-12-01", "요리", 5), ...mk("2026-12-02", "수영", 15), ...mk("", "책", 3)];
@@ -26,4 +26,13 @@ assert.deepStrictEqual(io(q, "3m"), ["직전 3개월보다", ["요리"], ["책"]
 assert.deepStrictEqual(io(mk("2026-02-01", "책", 3), "2026"), ["", [], []]);
 assert.deepStrictEqual(["2026-12-28", "2027-01-05", "2027-06-01"].map(d => ioTitle("", ts(d))), ["나의 2027 In & Out", "나의 2027 In & Out", "나의 In & Out"]);
 assert.strictEqual(ioTitle("2025", now), "2025년 나의 In & Out");
+const at = (d, h, cat, n) => Array.from({ length: n }, (_, i) => ({ date: d, ts: new Date(d + "T" + String(h).padStart(2, "0") + ":10:00").getTime() / 1000 + i, cat }));
+const night = [...at("2026-10-01", 23, "맛집", 20), ...at("2026-11-01", 0, "요리", 10)];
+assert.strictEqual(typeOf(night).name, "한밤에 몰아 담는 맛집 탐험가");
+assert.strictEqual(typeOf(night, "요리").noun, "집밥 연구가"); // 직접 고른 주제
+assert.strictEqual(typeOf([]), null);
+assert.strictEqual(typeOf(at("2026-10-01", 9, "책", 3)).name, "책장 수집가"); // 저장이 적으면 시간대와 습관을 말하지 않는다
+assert.strictEqual(hoursOf(Array.from({ length: 30 }, (_, i) => ({ ts: i * 86400 + 86400 }))), null); // 시각이 없는 자료
+assert.strictEqual(recentRise([...at("2026-01-01", 9, "책", 20), ...at("2026-11-01", 9, "수영", 20)]).up.c, "수영");
+assert.deepStrictEqual(surprises(night).map(x => x[1]), ["밤 11시", "2026년 10월 1일"]);
 console.log("ok");
