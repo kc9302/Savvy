@@ -136,7 +136,11 @@ textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,Menlo,Consolas,m
 #story .btn{background:transparent;color:inherit;border-color:currentColor}#story .btn.fill{background:#15171C;color:#ECEEF3;border-color:transparent}
 .snav{display:flex;justify-content:space-between;width:100%;max-width:520px;margin:0 auto;padding:8px 24px calc(16px + env(safe-area-inset-bottom,0px))}.snav [disabled]{visibility:hidden}
 #story button:focus-visible,#story select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-@media (prefers-reduced-motion:no-preference){.slide.in{animation:sin .35s cubic-bezier(.2,.7,.2,1)}@keyframes sin{from{opacity:0;transform:translateY(14px)}}.cat .b i{transition:width .3s}}
+.emo{font:inherit;line-height:1;border:0;background:none;padding:0;cursor:pointer;min-width:44px;min-height:44px;vertical-align:baseline;touch-action:manipulation}
+.bit{position:fixed;left:0;top:0;font-size:34px;line-height:1;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.in .emo{animation:pop .6s .35s cubic-bezier(.3,1.8,.5,1) backwards}@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
+.in .grid circle{transform-box:fill-box;transform-origin:center;animation:dot .4s calc(.5s + var(--x)*35ms) cubic-bezier(.3,1.6,.5,1) backwards}@keyframes dot{from{transform:scale(0)}}
+.slide.in{animation:sin .35s cubic-bezier(.2,.7,.2,1)}@keyframes sin{from{opacity:0;transform:translateY(14px)}}.cat .b i{transition:width .3s}}
 </style>
 </head><body>
 <main class="wrap">
@@ -523,7 +527,7 @@ function typeOf(list,pick,before=[]){
     else if(weeks>=.5){pre.push('꾸준히 모으는');ev.push(weeks>=.9?'거의 매주 빠짐없이 저장':`10주 중 ${Math.round(weeks*10)}주는 저장`)}
     else pre.push('가끔 꺼내 담는');
   }else if(pre.length)pre.push('담는');
-  return {topic,color:hue(topic),hook:`Apparently, I'm ${IAM[topic]||'into '+topic}.${EMO[topic]?' '+EMO[topic]:''}`,grid:rhythm(list),pre:pre.join(' '),noun:noun(topic),name:[...pre,noun(topic)].join(' '),ev:ev.slice(0,3),top:top.slice(0,3).map(([c,n])=>[c,n/total]),choices:top.slice(0,6).map(e=>e[0])};
+  return {topic,emo:EMO[topic]||'',color:hue(topic),hook:`Apparently, I'm ${IAM[topic]||'into '+topic}.${EMO[topic]?' '+EMO[topic]:''}`,grid:rhythm(list),pre:pre.join(' '),noun:noun(topic),name:[...pre,noun(topic)].join(' '),ev:ev.slice(0,3),top:top.slice(0,3).map(([c,n])=>[c,n/total]),choices:top.slice(0,6).map(e=>e[0])};
 }
 // 요새 관심사: 마지막 저장부터 거꾸로 90일과 그 전을 비교한다(파일을 받은 지 오래됐어도 결과가 나오게)
 function recentRise(list){
@@ -707,7 +711,7 @@ let cardShare='';
 const dot=(n,max)=>n?.22+.78*Math.sqrt(n/max):.1;
 function gridSVG(g){
   if(!g)return '';const max=Math.max(...g.flat());
-  return `<svg class="grid" viewBox="0 0 240 78" role="img" aria-label="요일과 시간대별 저장 무늬">${g.map((r,y)=>r.map((n,x)=>`<circle cx="${x*10+5}" cy="${y*9+5}" r="${(dot(n,max)*4.4).toFixed(1)}"/>`).join('')).join('')}<text x="0" y="76">밤 12시</text><text x="120" y="76" text-anchor="middle">낮 12시</text><text x="240" y="76" text-anchor="end">밤 11시</text></svg>`;
+  return `<svg class="grid" viewBox="0 0 240 78" role="img" aria-label="요일과 시간대별 저장 무늬">${g.map((r,y)=>r.map((n,x)=>`<circle style="--x:${x}" cx="${x*10+5}" cy="${y*9+5}" r="${(dot(n,max)*4.4).toFixed(1)}"/>`).join('')).join('')}<text x="0" y="76">밤 12시</text><text x="120" y="76" text-anchor="middle">낮 12시</text><text x="240" y="76" text-anchor="end">밤 11시</text></svg>`;
 }
 const typePicker=t=>`<label class="pickType">내 얘기가 아니라면 <select data-pick aria-label="유형 주제 바꾸기">${t.choices.map(c=>`<option value="${esc(c)}"${c===t.topic?' selected':''}>${esc(noun(c))}</option>`).join('')}</select></label>`;
 function renderType(){
@@ -824,7 +828,7 @@ function buildSlides(){
   out.push(['dark',()=>`<div class="hd">${isSample?'지어낸 샘플이에요':'다 읽었어요'}</div><p class="xl">저장 ${items.length.toLocaleString()}개에서 나를 찾아볼게요</p>`]);
   if(r)out.push(['paper',()=>`<div class="hd">요새 나는</div><p class="xl">${r.up?esc(r.up.c)+'에 부쩍 관심이 늘었어요':'여전히 '+esc(r.top[0])}</p><div>${r.up?`${span} 저장의 ${r.up.b}%예요. 그 전에는 ${r.up.a}%였어요.`:`${span} 저장의 ${Math.round(r.top[1]/r.total*100)}%로 가장 많아요.`}</div>`]);
   if(f.length)out.push(['dark',()=>`<div class="hd">나도 몰랐던 나</div>${f.map(([a,b,c])=>`<div class="fact"><span>${esc(a)}</span><span class="md">${esc(b)}</span><span>${esc(c)}</span></div>`).join('')}`]);
-  out.push(['type',()=>{const t=myType();return `<p class="xl" lang="en">${esc(t.hook)}</p><div><div>${esc(t.when)}</div><div class="md">${esc(t.pre)} <span style="white-space:nowrap">${esc(t.noun)}</span></div></div><div>${t.ev.map(e=>`<div>${esc(e)}</div>`).join('')}</div>${gridSVG(t.grid)}<div class="row"><button class="btn fill" type="button" data-act="type">이 카드 공유하기</button></div>${typePicker(t)}`}]);
+  out.push(['type',()=>{const t=myType();return `<p class="xl" lang="en">${esc(t.emo?t.hook.slice(0,-t.emo.length):t.hook)}${t.emo?`<button class="emo" type="button" data-act="emo" aria-label="이모지 터뜨리기">${t.emo}</button>`:''}</p><div><div>${esc(t.when)}</div><div class="md">${esc(t.pre)} <span style="white-space:nowrap">${esc(t.noun)}</span></div></div><div>${t.ev.map(e=>`<div>${esc(e)}</div>`).join('')}</div>${gridSVG(t.grid)}<div class="row"><button class="btn fill" type="button" data-act="type">이 카드 공유하기</button></div>${typePicker(t)}`}]);
   if(io&&io.in.length+io.out.length)out.push(['dark',()=>{const c=ioCard();return `<div class="hd">${esc(c.title)}</div><div><div class="xl">IN <small>${IO_SAY.in}</small></div>${c.in.map(v=>`<div class="md">${esc(v)}</div>`).join('')}</div><div><div class="xl">OUT <small>${IO_SAY.out}</small></div>${c.out.map(v=>`<div class="md out">${esc(v)}</div>`).join('')}</div><div class="row"><button class="btn" type="button" data-act="io">이 카드 공유하기</button><button class="btn" type="button" data-act="edit">직접 고치기</button></div>`}]);
   return out;
 }
@@ -937,8 +941,20 @@ $('#openStory').onclick=openStory;$('#sx').onclick=()=>$('#story').close();$('#s
 $('#story').onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight'&&si<slides.length-1)showSlide(si+1);if(e.key==='ArrowLeft')showSlide(si-1)};
 let sx0=null;$('#slide').ontouchstart=e=>{sx0=e.target.closest('select,button')?null:[e.touches[0].clientX,e.touches[0].clientY]};
 $('#slide').ontouchend=e=>{if(!sx0)return;const dx=e.changedTouches[0].clientX-sx0[0],dy=e.changedTouches[0].clientY-sx0[1];if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)dx<0?si<slides.length-1&&showSlide(si+1):showSlide(si-1)};
+// 이모지를 누르면 그 자리에서 사방으로 튀었다가 떨어진다
+function burst(b){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const r=b.getBoundingClientRect(),x=r.left+r.width/2-17,y=r.top+r.height/2-17;
+  b.animate([{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});
+  for(let i=0;i<14;i++){
+    const s=document.createElement('span'),dx=(Math.random()-.5)*innerWidth*.9,up=Math.random()*Math.min(200,y-10),rot=(Math.random()-.5)*540;
+    s.className='bit';s.textContent=b.textContent;s.setAttribute('aria-hidden','true');$('#story').append(s);
+    s.animate([{transform:`translate(${x}px,${y}px) scale(.4)`,easing:'cubic-bezier(.2,.7,.4,1)'},{transform:`translate(${x+dx*.6}px,${y-up}px) rotate(${rot/2}deg)`,offset:.35,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:`translate(${x+dx}px,${innerHeight+50}px) rotate(${rot}deg)`}],{duration:1300+Math.random()*500}).onfinish=()=>s.remove();
+  }
+}
 $('#slide').onclick=async e=>{
   const a=e.target.closest('[data-act]');if(!a)return;
+  if(a.dataset.act==='emo')burst(a);
   if(a.dataset.act==='type')shareImage('my-type.png',await cardImage());
   if(a.dataset.act==='io')shareImage('my-in-and-out.png',await ioImage());
   if(a.dataset.act==='edit'){$('#story').close();$('#ioH').scrollIntoView()}
