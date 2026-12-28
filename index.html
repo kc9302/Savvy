@@ -100,7 +100,11 @@ a.go{color:var(--accent);font-weight:500;text-decoration:none;min-height:40px;di
 .tcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;aspect-ratio:1;max-width:340px;padding:22px;display:grid;align-content:space-between}
 .tcard>*{min-width:0;max-width:100%}
 .tcard .k{font-size:13px;color:var(--mut)}
-.tcard .type{font:700 32px/1.25 var(--display);word-break:keep-all}.tcard .type span{color:var(--accent)}
+.tcard .type{font:700 32px/1.25 var(--display);word-break:keep-all}
+.tcard.hot{color:#15171C;border-color:transparent;aspect-ratio:auto;gap:14px}.tcard.hot .k,.tcard.hot .one,.tcard.hot .pickType{color:inherit}.tcard.hot .nm{font:700 19px/1.35 var(--display);word-break:keep-all}
+.tcard.hot select{background:transparent;color:inherit;border-color:currentColor}.tcard.hot option{background:#fff}
+.grid{width:100%;height:auto;display:block;flex:none;fill:currentColor}
+@media (max-height:700px){#story[data-bg="type"] .slide{gap:10px}#story[data-bg="type"] .xl{font-size:38px}#story[data-bg="type"] .md{font-size:24px}}.grid text{font:400 7px var(--body)}
 .pickType{font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tcard .top{display:grid;gap:4px}.tcard .top div{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 .tcard .one{font-size:13px;color:var(--mut)}
@@ -121,7 +125,7 @@ a.go{color:var(--accent);font-weight:500;text-decoration:none;min-height:40px;di
 textarea{width:100%;min-height:240px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 /* 넘겨 보는 결과 */
 #story{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#15171C;color:#ECEEF3;word-break:keep-all}
-#story[open]{display:grid;grid-template-rows:auto 1fr auto}#story[data-bg="rose"]{background:#FF6B93;color:#1A0A10}#story[data-bg="paper"]{background:#F5F6F8;color:#15171C}
+#story[open]{display:grid;grid-template-rows:auto 1fr auto}#story[data-bg="type"]{color:#15171C}#story[data-bg="paper"]{background:#F5F6F8;color:#15171C}
 .sbar{display:flex;gap:4px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0}.sbar i{flex:1;height:3px;border-radius:2px;background:currentColor;opacity:.25}.sbar i.on{opacity:1}
 .sx{position:absolute;right:8px;top:calc(20px + env(safe-area-inset-top,0px));width:44px;height:44px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}
 .slide{width:100%;max-width:520px;margin:0 auto;padding:52px 24px 16px;overflow-y:auto;display:grid;align-content:center;gap:18px;font-size:17px;line-height:1.5;touch-action:pan-y}
@@ -477,15 +481,32 @@ function ioTitle(p,now){
 const TIMES=[['한밤에','밤 10시~새벽 2시',[22,23,0,1]],['새벽에','새벽 2시~6시',[2,3,4,5]],['아침에','오전 6시~11시',[6,7,8,9,10]],['한낮에','오전 11시~오후 5시',[11,12,13,14,15,16]],['저녁에','오후 5시~10시',[17,18,19,20,21]]];
 const NOUN={'사업/마케팅':'사업 구상가','IT/개발':'기술 덕후','커리어/성장':'성장 설계자','재테크':'재테크 연구가','수영':'물속 산책자','운동':'운동 계획가','스포츠':'경기 관전러','음악':'플레이리스트 장인','요리':'집밥 연구가','맛집':'맛집 탐험가','카페':'카페 순례자','살림/꿀팁':'살림 고수','여행':'여행 계획가','서울/나들이':'동네 산책자','패션':'옷장 편집자','쇼핑/소비':'위시리스트 부자','뷰티':'뷰티 실험가','인테리어':'방 꾸미기 장인','책':'책장 수집가','영감/크리에이터':'영감 채집가','영화/드라마':'장면 수집가','아트/디자인':'감각 수집가','사진':'프레임 사냥꾼','반려동물':'랜선 집사','건강/웰빙':'건강 관리자','커플/가족':'추억 기록가','유머/밈':'웃음 저장소','게임':'게임 공략가','심리/마음':'마음 탐구자','글귀/명언':'문장 수집가','연애/관계':'관계 연구가'};
 const noun=c=>NOUN[c]||c+' 수집가';
+// "어? 나 ○○ 좋아하네?"에 넣는 말. 없으면 주제 이름을 그대로 쓴다
+const LIKE={'사업/마케팅':'사업 이야기','IT/개발':'IT','커리어/성장':'성장 이야기','재테크':'돈 공부','스포츠':'스포츠 보는 거','살림/꿀팁':'살림 꿀팁','서울/나들이':'나들이','쇼핑/소비':'쇼핑','인테리어':'방 꾸미기','영감/크리에이터':'영감 주는 거','영화/드라마':'영화랑 드라마','아트/디자인':'디자인','건강/웰빙':'건강 챙기기','커플/가족':'함께하는 이야기','유머/밈':'웃긴 거','심리/마음':'마음 이야기','글귀/명언':'좋은 글','연애/관계':'연애 이야기'};
+// 유형 색. 어느 색이든 글자는 같은 검정(#15171C)을 쓴다
+const HUES=[['#FF9A3D','맛집,요리,카페'],['#5CC4FF','여행,서울/나들이,사진,수영'],['#B9E34B','운동,스포츠,건강/웰빙'],['#FFD23F','재테크,사업/마케팅,쇼핑/소비,유머/밈'],['#4FD6A5','커리어/성장,책,살림/꿀팁,인테리어,반려동물'],['#B7A2FF','음악,영화/드라마,아트/디자인,영감/크리에이터,게임,IT/개발']];
+const hue=c=>(HUES.find(([,l])=>l.split(',').includes(c))||['#FF6B93'])[0];
+// 공유 카드에 나오면 곤란할 수 있는 세부 태그는 발견 문구에 쓰지 않는다
+const QUIET=['이직·직장생활','면접·자소서','다이어트','위로·번아웃','자존감·불안'];
+// 요일(월~일) x 24시간 저장 수. 시각을 모르면 null
+function rhythm(list){
+  if(!hoursOf(list))return null;
+  const g=Array.from({length:7},()=>Array(24).fill(0));list.forEach(x=>{if(x.ts){const d=new Date(x.ts*1000);g[(d.getDay()+6)%7][d.getHours()]++}});return g;
+}
 function hoursOf(list){
   // 날짜만 있고 시각이 없는 자료(자정으로만 찍힘)는 시간대를 말하지 않는다
   const t=list.filter(x=>x.ts);if(t.length<20||t.filter(x=>x.ts%86400===0).length>t.length/2)return null;
   const h=Array(24).fill(0);t.forEach(x=>h[new Date(x.ts*1000).getHours()]++);return h;
 }
-function typeOf(list,pick){
+function typeOf(list,pick,before=[]){
   const cnt={},total=list.length;list.forEach(x=>{if(x.cat!=='미분류')cnt[x.cat]=(cnt[x.cat]||0)+1});
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);if(!top.length||top[0][1]<3)return null; // 두어 개로 사람을 말하지 않는다
-  const topic=cnt[pick]?pick:top[0][0],pct=n=>Math.round(n/total*100),ev=[`${topic} 저장이 ${pct(cnt[topic])}% (${cnt[topic].toLocaleString()}개)`],pre=[];
+  const topic=cnt[pick]?pick:top[0][0],pct=n=>Math.round(n/total*100),ev=[],pre=[];
+  // 발견: 전보다 늘었으면 얼마나 늘었는지, 그 주제 안에서 무엇에 끌리는지
+  const now=pct(cnt[topic]),old=before.length>=20?Math.round(before.filter(x=>x.cat===topic).length/before.length*100):null,tags={};
+  ev.push(old!==null&&now-old>=3?`그 전엔 저장의 ${old}%, 지금은 ${now}%`:`저장 ${total.toLocaleString()}개 중 ${cnt[topic].toLocaleString()}개 (${now}%)`);
+  list.forEach(x=>{if(x.cat===topic)(x.tags||[]).forEach(t=>{if(!QUIET.includes(t))tags[t]=(tags[t]||0)+1})});
+  const tag=Object.entries(tags).sort((a,b)=>b[1]-a[1])[0];if(tag&&tag[1]>=3)ev.push(`그중에서도 ${tag[0]}에 끌려요 (${tag[1].toLocaleString()}개)`);
   const h=hoursOf(list);
   if(h){
     // 시간대마다 길이가 달라서 한 시간당 저장 수로 비교하고, 하루 평균보다 1.2배 넘게 몰렸을 때만 쓴다
@@ -496,11 +517,11 @@ function typeOf(list,pick){
   dated.forEach(x=>{day[x.date]=(day[x.date]||0)+1;wk.add(Math.floor(x.ts/604800));lo=Math.min(lo,x.ts);hi=Math.max(hi,x.ts)});
   if(dated.length>=20){
     const big=Object.values(day).filter(n=>n>=5).reduce((a,b)=>a+b,0)/dated.length,weeks=wk.size/((hi-lo)/604800+1);
-    if(big>=.5){pre.push('몰아 담는');ev.push(`하루 5개 넘게 담은 날에 ${Math.round(big*100)}%가 몰림`)}
+    if(big>=.5){pre.push('몰아 담는');ev.push(`마음에 들면 하루에 ${Math.max(...Object.values(day))}개까지 저장`)}
     else if(weeks>=.5){pre.push('꾸준히 모으는');ev.push(weeks>=.9?'거의 매주 빠짐없이 저장':`10주 중 ${Math.round(weeks*10)}주는 저장`)}
     else pre.push('가끔 꺼내 담는');
   }else if(pre.length)pre.push('담는');
-  return {topic,pre:pre.join(' '),noun:noun(topic),name:[...pre,noun(topic)].join(' '),ev,top:top.slice(0,3).map(([c,n])=>[c,n/total]),choices:top.slice(0,6).map(e=>e[0])};
+  return {topic,color:hue(topic),hook:`어? 나 ${LIKE[topic]||topic} 좋아하네?`,grid:rhythm(list),pre:pre.join(' '),noun:noun(topic),name:[...pre,noun(topic)].join(' '),ev:ev.slice(0,3),top:top.slice(0,3).map(([c,n])=>[c,n/total]),choices:top.slice(0,6).map(e=>e[0])};
 }
 // 요새 관심사: 마지막 저장부터 거꾸로 90일과 그 전을 비교한다(파일을 받은 지 오래됐어도 결과가 나오게)
 function recentRise(list){
@@ -634,7 +655,7 @@ let typePick='';
 function myType(){
   let l=items,when=period==='3m'?'최근 3개월의 나는':period?period+'년의 나는':'나는';
   if(!period){const y=all.filter(x=>x.ts>=nowTs()-365*86400);if(y.filter(x=>x.cat!=='미분류').length>=30){l=y;when='최근 1년의 나는'}}
-  const t=typeOf(l,typePick);return t&&{...t,when};
+  const from=l.reduce((a,x)=>x.ts?Math.min(a,x.ts):a,Infinity),t=typeOf(l,typePick,all.filter(x=>x.ts&&x.ts<from));return t&&{...t,when};
 }
 // 새해 카드 내용. 화면, 이미지, 복사 문구가 모두 이것을 쓴다
 function yearCard(){
@@ -680,11 +701,18 @@ function renderIO(){
   $('#ioHint').textContent=(c.edited?'직접 고친 목록입니다.':c.why?`${c.why} 비중이 늘어난 주제를 IN, 줄어든 주제를 OUT으로 추천했어요.`:'저장이 적어서 추천하지 못했어요. 직접 채워 보세요.')+' 누르면 빠지고, 각각 5개까지 넣을 수 있어요.';
 }
 let cardShare='';
+// 무늬: 많이 저장한 칸일수록 점이 크다
+const dot=(n,max)=>n?.22+.78*Math.sqrt(n/max):.1;
+function gridSVG(g){
+  if(!g)return '';const max=Math.max(...g.flat());
+  return `<svg class="grid" viewBox="0 0 240 78" role="img" aria-label="요일과 시간대별 저장 무늬">${g.map((r,y)=>r.map((n,x)=>`<circle cx="${x*10+5}" cy="${y*9+5}" r="${(dot(n,max)*4.4).toFixed(1)}"/>`).join('')).join('')}<text x="0" y="76">밤 12시</text><text x="120" y="76" text-anchor="middle">낮 12시</text><text x="240" y="76" text-anchor="end">밤 11시</text></svg>`;
+}
 const typePicker=t=>`<label class="pickType">내 얘기가 아니라면 <select data-pick aria-label="유형 주제 바꾸기">${t.choices.map(c=>`<option value="${esc(c)}"${c===t.topic?' selected':''}>${esc(noun(c))}</option>`).join('')}</select></label>`;
 function renderType(){
   const t=myType();for(const b of ['#saveCard','#copyCard','#openStory'])$(b).disabled=!t;
-  cardShare=t?`${t.when} "${t.name}"\n${t.ev.join('\n')}\n너는 어떤 사람이야? ${SITE}`:'';
-  $('#tcard').innerHTML=t?`<div class="k">${esc(t.when)}</div><div class="type"><span>${esc(t.pre)}</span> ${esc(t.noun)}</div><div>${t.ev.map(e=>`<div class="one">${esc(e)}</div>`).join('')}</div>${typePicker(t)}`
+  cardShare=t?`${t.hook}\n${t.when} "${t.name}"\n${t.ev.join('\n')}\n너는 뭐 좋아해? ${SITE}`:'';
+  $('#tcard').style.background=t?t.color:'';$('#tcard').classList.toggle('hot',!!t);
+  $('#tcard').innerHTML=t?`<div class="type">${esc(t.hook)}</div><div><div class="k">${esc(t.when)}</div><div class="nm">${esc(t.name)}</div></div><div>${t.ev.map(e=>`<div class="one">${esc(e)}</div>`).join('')}</div>${gridSVG(t.grid)}${typePicker(t)}`
     :`<div class="k">${items.length?'저장이 적어서 유형을 정하지 못했어요':'저장 목록을 불러오면'}</div><div class="type">나는 어떤 사람일까요?</div>`;
 }
 function renderTaste(){
@@ -765,15 +793,17 @@ function ioImage(){
 }
 function yearImage(){const c=yearCard();return storyImage(c.k,[...(c.prev?[[c.y-1+'년의 나',c.prev,false]]:[]),[c.y+'년의 나',c.now,true]],c.top,c.lines)}
 function cardImage(){
-  const t=myType(),{g,font,foot,done}=storyCanvas();
-  g.fillStyle='#FF6B93';g.fillRect(0,0,1080,1920);g.fillStyle='#1A0A10';
-  font(50);g.fillText(t.when,80,320);let y=470;
+  const t=myType(),{g,font,foot,done}=storyCanvas(),ink='#15171C';
+  g.fillStyle=t.color;g.fillRect(0,0,1080,1920);g.fillStyle=ink;let y=390;
   const wrap=(s,size,w)=>{font(size,w);let line='';for(const k of s.split(' ')){const n=line?line+' '+k:k;if(line&&g.measureText(n).width>920){g.fillText(line,80,y);y+=size*1.2;line=k}else line=n}if(line){g.fillText(line,80,y);y+=size*1.2}};
-  wrap(t.pre,84,400);if(t.pre)y+=80;wrap(t.noun,150,700);
-  y=Math.max(y+40,1060);g.fillRect(80,y-70,920,4);
-  for(const l of t.ev){let n=44;font(n);while(n>26&&g.measureText(l).width>920)font(--n);g.fillText(l,80,y+10);y+=80}
-  font(56,700);g.fillText('너는 어떤 사람이야?',80,1570);
-  foot('#1A0A10');return done();
+  wrap(t.hook,138,700);y+=10;font(42);g.fillText(t.when,80,y);y+=78;wrap(t.name,62,700);y+=24;
+  for(const l of t.ev){let n=42;font(n);while(n>26&&g.measureText(l).width>920)font(--n);g.fillText(l,80,y);y+=62}
+  if(t.grid){
+    const max=Math.max(...t.grid.flat()),cw=920/24,ch=42,top=1500-7*ch;
+    t.grid.forEach((r,i)=>r.forEach((n,x)=>{g.beginPath();g.arc(80+(x+.5)*cw,top+(i+.5)*ch,dot(n,max)*18,0,7);g.fill()}));
+    font(28);['밤 12시','낮 12시','밤 11시'].forEach((s,i)=>{g.textAlign=['left','center','right'][i];g.fillText(s,80+i*460,1540)});g.textAlign='left';
+  }
+  font(52,700);g.fillText('너는 뭐 좋아해?',80,1625);foot(ink);return done();
 }
 // 폰에서는 공유 창을 열어 스토리나 사진첩으로 바로 보내고, 안 되면 파일로 저장한다
 async function shareImage(name,b){
@@ -792,12 +822,12 @@ function buildSlides(){
   out.push(['dark',()=>`<div class="hd">${isSample?'지어낸 샘플이에요':'다 읽었어요'}</div><p class="xl">저장 ${items.length.toLocaleString()}개에서 나를 찾아볼게요</p>`]);
   if(r)out.push(['paper',()=>`<div class="hd">요새 나는</div><p class="xl">${r.up?esc(r.up.c)+'에 부쩍 관심이 늘었어요':'여전히 '+esc(r.top[0])}</p><div>${r.up?`${span} 저장의 ${r.up.b}%예요. 그 전에는 ${r.up.a}%였어요.`:`${span} 저장의 ${Math.round(r.top[1]/r.total*100)}%로 가장 많아요.`}</div>`]);
   if(f.length)out.push(['dark',()=>`<div class="hd">나도 몰랐던 나</div>${f.map(([a,b,c])=>`<div class="fact"><span>${esc(a)}</span><span class="md">${esc(b)}</span><span>${esc(c)}</span></div>`).join('')}`]);
-  out.push(['rose',()=>{const t=myType();return `<div class="hd">${esc(t.when)}</div><div><div class="md">${esc(t.pre)}</div><p class="xl">${esc(t.noun)}</p></div><div>${t.ev.map(e=>`<div>${esc(e)}</div>`).join('')}</div><div class="row"><button class="btn fill" type="button" data-act="type">이 카드 공유하기</button></div>${typePicker(t)}`}]);
+  out.push(['type',()=>{const t=myType();return `<p class="xl">${esc(t.hook)}</p><div><div>${esc(t.when)}</div><div class="md">${esc(t.pre)} <span style="white-space:nowrap">${esc(t.noun)}</span></div></div><div>${t.ev.map(e=>`<div>${esc(e)}</div>`).join('')}</div>${gridSVG(t.grid)}<div class="row"><button class="btn fill" type="button" data-act="type">이 카드 공유하기</button></div>${typePicker(t)}`}]);
   if(io&&io.in.length+io.out.length)out.push(['dark',()=>{const c=ioCard();return `<div class="hd">${esc(c.title)}</div><div><div class="xl">IN <small>${IO_SAY.in}</small></div>${c.in.map(v=>`<div class="md">${esc(v)}</div>`).join('')}</div><div><div class="xl">OUT <small>${IO_SAY.out}</small></div>${c.out.map(v=>`<div class="md out">${esc(v)}</div>`).join('')}</div><div class="row"><button class="btn" type="button" data-act="io">이 카드 공유하기</button><button class="btn" type="button" data-act="edit">직접 고치기</button></div>`}]);
   return out;
 }
 function showSlide(i){
-  si=Math.max(0,Math.min(slides.length-1,i));const [bg,html]=slides[si],el=$('#slide');$('#story').dataset.bg=bg;
+  si=Math.max(0,Math.min(slides.length-1,i));const [bg,html]=slides[si],el=$('#slide');$('#story').dataset.bg=bg;$('#story').style.background=bg==='type'?myType().color:'';
   $('#sbar').innerHTML=slides.map((_,j)=>`<i${j<=si?' class="on"':''}></i>`).join('');
   el.innerHTML=html();el.scrollTop=0;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
   $('#sprev').disabled=!si;$('#snext').textContent=si===slides.length-1?'자세히 보기':'다음';

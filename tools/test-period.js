@@ -35,4 +35,10 @@ assert.strictEqual(typeOf(at("2026-10-01", 9, "책", 3)).name, "책장 수집가
 assert.strictEqual(hoursOf(Array.from({ length: 30 }, (_, i) => ({ ts: i * 86400 + 86400 }))), null); // 시각이 없는 자료
 assert.strictEqual(recentRise([...at("2026-01-01", 9, "책", 20), ...at("2026-11-01", 9, "수영", 20)]).up.c, "수영");
 assert.deepStrictEqual(surprises(night).map(x => x[1]), ["밤 11시", "2026년 10월 1일"]);
+const eat = at("2026-10-01", 23, "맛집", 20).map(x => ({ ...x, tags: ["서울"] })), was = [...at("2025-01-01", 9, "책", 19), ...at("2025-01-02", 9, "맛집", 1)];
+const found = typeOf(eat, "", was);
+assert.strictEqual(found.hook, "어? 나 맛집 좋아하네?");
+assert.deepStrictEqual(found.ev.slice(0, 2), ["그 전엔 저장의 5%, 지금은 100%", "그중에서도 서울에 끌려요 (20개)"]);
+assert.strictEqual(found.grid[3][23], 20); // 2026-10-01은 목요일
+assert.ok(!typeOf(at("2026-10-01", 23, "심리/마음", 20).map(x => ({ ...x, tags: ["자존감·불안"] }))).ev.join().includes("불안")); // 민감할 수 있는 태그는 카드에 쓰지 않는다
 console.log("ok");
